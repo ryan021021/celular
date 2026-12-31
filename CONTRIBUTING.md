@@ -22,6 +22,12 @@ Obrigado pelo interesse. Este projeto transforma celulares Android em servidores
 | `tools/lib/` | regras comuns (aparelho padrão, achador de IP) |
 | `profiles/` | schema, modelo e exemplos de perfil |
 
+## Branch e commit
+
+- Um assunto por branch (`fix/ssh-porta`, `docs/instalar`) e por pull request. A `main` só recebe por PR, sem reescrever histórico.
+- Mensagem em português: o assunto, dois-pontos e o que mudou. Exemplo: `Deploy: confere a host key antes de copiar`.
+- Fica fora do git: seu perfil, `.env`, chave, log, backup e o que a máquina gera. O `.gitignore` já cobre.
+
 ## Aparelho novo
 
 Se você testou num aparelho que ainda não está na lista, abra uma issue com o resultado do preflight (`node tools/install/preflight.mjs --perfil <id>`), sem dados pessoais.

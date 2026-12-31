@@ -175,13 +175,13 @@ varrerSegredos("repositório raiz", rastreados, ROOT);
 
 // 7. perfis: profiles/*.json contra profiles/schema.json (T70, P1 R7)
 {
-  const perfis = validarPerfis();
+  const perfis = [...validarPerfis(), ...validarPerfis(join(ROOT, "profiles", "exemplos"))];
   const achados = perfis.flatMap(p => p.erros.map(e => `${p.arquivo}: ${e}`));
   registrar("perfis", "profiles/*.json contra schema.json", achados.length === 0, { resumo: `${perfis.length} perfil(is), ${achados.length} erro(s)`, achados });
 }
 
-// 8. agentes: .claude/agents/*.md contra docs/AGENTES.md (T90)
-{
+// 8. agentes: .claude/agents/*.md contra docs/AGENTES.md (T90); no repositório público não há nenhum dos dois
+if (existsSync(join(ROOT, ".claude", "agents"))) {
   const agentes = validarAgentes();
   const achados = agentes.flatMap(a => a.erros.map(e => `${a.arquivo}: ${e}`));
   registrar("agentes", ".claude/agents/*.md contra docs/AGENTES.md", achados.length === 0, { resumo: `${agentes.length} item(ns), ${achados.length} erro(s)`, achados });

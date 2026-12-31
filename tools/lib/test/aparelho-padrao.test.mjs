@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, copyFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, copyFileSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
@@ -14,6 +14,8 @@ import { parseArgs as argsDoColetor } from "../../server/adb-coletor.mjs";
 // o padrão automático vale só para conectar/espelhar/status (connect.ps1) e para o reaplicar -SoConferir (só lê).
 // Rodar com: node --test tools/lib/test/aparelho-padrao.test.mjs  (só pastas de fixture e programas falsos; nada de adb nem ssh real)
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+// tools/debug é só do repositório interno; sem a pasta, os guardas dela não se aplicam. Os outros scripts têm de existir.
+const publicado = rel => !rel.startsWith("tools/debug/") || existsSync(join(raiz, "tools", "debug"));
 const CLI = join(raiz, "tools", "lib", "aparelho-padrao.mjs");
 const COMMON = join(raiz, "tools", "common.ps1");
 const EXIGE = /o padr(ã|a)o online_server n(ã|a)o vale aqui/;
@@ -151,7 +153,7 @@ test("adb-coletor: sem --perfil é erro mesmo havendo online_server; explícito 
 
 // ----- guardas de texto -----
 const ler = rel => readFileSync(join(raiz, rel), "utf8");
-for (const arq of ["tools/connect/connect.ps1", "tools/server/deploy.ps1", "tools/server/reaplicar-ajustes.ps1", "tools/debug/aplicar_tweaks_ocultos.ps1", "tools/debug/reativar_apps_essenciais.ps1"]) {
+for (const arq of ["tools/connect/connect.ps1", "tools/server/deploy.ps1", "tools/server/reaplicar-ajustes.ps1", "tools/debug/aplicar_tweaks_ocultos.ps1", "tools/debug/reativar_apps_essenciais.ps1"].filter(publicado)) {
   test(`${arq} não tem a13 como padrão`, () => {
     assert.doesNotMatch(ler(arq), /\$Device\s*=\s*"a13"/);
   });
@@ -160,7 +162,7 @@ test("connect.ps1 (conectar/espelhar/status) aceita o padrão: Resolve-DeviceId 
   assert.match(ler("tools/connect/connect.ps1"), /try \{ \$Device = Resolve-DeviceId \$Device \}/);
 });
 // Os de tools/debug não rodam nem em cópia (o adb-guard bloqueia, com razão): a linha de escolha é conferida no texto.
-for (const arq of ["tools/debug/aplicar_tweaks_ocultos.ps1", "tools/debug/reativar_apps_essenciais.ps1"]) {
+for (const arq of ["tools/debug/aplicar_tweaks_ocultos.ps1", "tools/debug/reativar_apps_essenciais.ps1"].filter(publicado)) {
   test(`${arq} carrega o common.ps1 e exige o id (Select-WriteDevice sem -PermitirPadrao)`, () => {
     const t = ler(arq);
     assert.ok(t.includes('. "$PSScriptRoot\\..\\common.ps1"\ntry { $alvo = Select-WriteDevice -Device $Device -Serial $Serial }'));
@@ -205,9 +207,10 @@ test("INSTALAR_SERVIDOR.bat: sem argumento lista os perfis e pergunta o id; inst
   assert.match(t, /setlocal EnableDelayedExpansion/);
   assert.doesNotMatch(t, /%DEVICE%|%USUARIO%|%HOSTKEY%/);
 });
-test("profiles/a13.json está aposentado e o a15 é o único online_server do repositório", () => {
-  assert.equal(JSON.parse(ler("profiles/a13.json")).status, "aposentado");
-  assert.equal(resolverAparelho({ pastaPerfis: join(raiz, "profiles") }), "a15");
+test("perfil de exemplo não vira aparelho padrão sozinho; copiado para profiles/, vira", () => {
+  const exemplo = JSON.parse(ler("profiles/exemplos/samsung_a15.json"));
+  assert.equal(resolverAparelho({ pastaPerfis: pasta({ velho: "aposentado", meu: exemplo.status }) }), "meu");
+  assert.throws(() => resolverAparelho({ pastaPerfis: pasta({ velho: "aposentado" }) }));
 });
 
 // ----- scripts de verdade, numa cópia do projeto com perfis de fixture e programas falsos -----

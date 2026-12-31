@@ -8,7 +8,7 @@ import { listarRastreados, lerLista, selecionar } from "../../publicar/exportar.
 
 const RAIZ = fileURLToPath(new URL("../../../", import.meta.url));
 const arquivos = listarRastreados(RAIZ);
-const RAIZ_ACEITA = new Set([".gitattributes", ".github", ".gitignore", "CHANGELOG.md", "CONECTAR_SSH.bat", "CONTRIBUTING.md",
+const RAIZ_ACEITA = new Set([".editorconfig", ".gitattributes", ".github", ".gitignore", "CHANGELOG.md", "CONECTAR_SSH.bat", "CONTRIBUTING.md",
   "ESPELHAR_TELA.bat", "INSTALAR_SERVIDOR.bat", "PAINEL_CENTRAL.bat", "README.md", "SECURITY.md", "docs", "profiles", "server", "tools"]);
 
 test("raiz: só o que é do repositório inteiro", () => {

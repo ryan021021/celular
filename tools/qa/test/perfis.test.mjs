@@ -10,9 +10,10 @@ import { readFileSync } from "node:fs";
 const schema = JSON.parse(readFileSync(SCHEMA, "utf8"));
 const bom = { id: "teste", name: "Aparelho de teste", brand: "Marca", serial: null, network: { ssh_port: 8022 } };
 
-test("perfis reais: todos os profiles/*.json passam no schema", () => {
-  const r = validarPerfis(PASTA_PERFIS, SCHEMA);
-  assert.ok(r.length >= 4, "deveria achar os perfis reais");
+test("perfis: os de exemplo e os que a pessoa criou passam no schema", () => {
+  const exemplos = validarPerfis(join(PASTA_PERFIS, "exemplos"), SCHEMA);
+  assert.ok(exemplos.length >= 2, "deveria achar os perfis de exemplo");
+  const r = [...exemplos, ...validarPerfis(PASTA_PERFIS, SCHEMA)];
   const ruins = r.filter(x => x.erros.length).map(x => `${x.arquivo}: ${x.erros.join("; ")}`);
   assert.deepEqual(ruins, []);
 });
