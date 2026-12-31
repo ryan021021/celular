@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -43,7 +43,7 @@ test('T78 - carregarPerfil: rejeita perfil ausente ou inexistente', () => {
   assert.throws(() => carregarPerfil('perfil-fantasma-xyz'), /não encontrado/);
 });
 
-test('T78 - carregarPerfil: carrega a15 com remote e branch configurados', () => {
+test('T78 - carregarPerfil: carrega a15 com remote e branch configurados', { skip: !existsSync(new URL('../../../profiles/a15.json', import.meta.url)) && 'o perfil do aparelho não vai no repositório público' }, () => {
   const p = carregarPerfil('a15');
   assert.equal(p.perfil.id, 'a15');
   assert.equal(p.branch, 'celular');

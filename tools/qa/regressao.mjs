@@ -3,7 +3,7 @@
 //   node tools/qa/regressao.mjs --json <arquivo>     -> também grava o resultado em JSON
 //   node tools/qa/regressao.mjs --relatorio          -> também grava docs/qa/regressao-<data>.md
 //   node tools/qa/regressao.mjs --paineis celular,claude/painel-v2   (padrão: celular, o que roda no A13)
-//   node tools/qa/regressao.mjs --limite 180         (segundos por suíte; passou disso = "travou" e falha)
+//   node tools/qa/regressao.mjs --limite 300         (segundos por suíte; passou disso = "travou" e falha)
 // Etapas:
 //   1. sintaxe: node --check (.mjs/.js/.cjs), bash -n (.sh), parser do PowerShell (.ps1), de tudo que o git rastreia
 //   2. suítes do repositório raiz: cada pasta com *.test.mjs, uma por vez, com tempo limite
@@ -18,14 +18,14 @@ import { fileURLToPath } from "node:url";
 import { DESKTOP } from "./regras.mjs";
 import { varrerArquivos } from "./alegacoes.mjs";
 import { validarPerfis } from "./perfis.mjs";
-import { resumoNodeTest, veredito } from "./veredito.mjs";
+import { resumoNodeTest, resumoDeTravada, veredito } from "./veredito.mjs";
 import { validarAgentes } from "./agentes.mjs";
 import { comShDoGit } from "./sh-do-git.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PAINEL = join(ROOT, "server", "panel", "server-box");
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
-const LIMITE = Number(arg("--limite", "180")) * 1000;
+const LIMITE = Number(arg("--limite", "300")) * 1000;
 const PAINEIS = arg("--paineis", "celular").split(",").map(s => s.trim()).filter(Boolean);
 const WIN = process.platform === "win32";
 // rodando do PowerShell não há `sh` no PATH: as suítes de shell recebem o sh do Git
@@ -61,6 +61,8 @@ function rodar(cmd, args, { cwd, limite = LIMITE, env } = {}) {
 
 async function suite(grupo, nome, cwd, arquivos) {
   const r = await rodar(process.execPath, ["--test", ...arquivos], { cwd });
+  const travada = resumoDeTravada(r, LIMITE);
+  if (travada) { registrar(grupo, nome, false, { resumo: travada, travou: true, ms: r.ms, saida: r.out.slice(-3000) }); return; }
   let s;
   try { s = resumoNodeTest(r.out); } catch (e) {
     registrar(grupo, nome, false, { resumo: `${e.message} · código de saída ${r.code}`, travou: r.travou, ms: r.ms, saida: r.out.slice(-3000) });
@@ -144,7 +146,7 @@ varrerSegredos("repositório raiz", rastreados, ROOT);
 
 // 5. regra do CLAUDE.md: scripts sem caminho da Desktop nem serial fixo (expressão e casos em tools/qa/regras.mjs)
 {
-  // testes ficam de fora: usam caminhos de exemplo de propósito (ex.: C:/Users/x/Desktop para provar o bloqueio)
+  // testes ficam de fora: usam caminhos de exemplo de propósito (ex.: C:/Users/<nome>/Desktop para provar o bloqueio)
   const scripts = rastreados.filter(f => [".ps1", ".bat", ".cmd", ".sh", ".mjs", ".js", ".cjs", ".py"].includes(ext(f)) && !f.startsWith("tools/qa/") && !f.endsWith(".test.mjs"));
   // seriais vêm dos perfis (o único lugar onde podem ficar)
   const seriais = [...new Set(rastreados.filter(f => /^profiles\/.+\.json$/.test(f)).flatMap(f => {

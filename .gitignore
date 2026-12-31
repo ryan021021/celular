@@ -29,9 +29,21 @@ tools/debug/snapshots_a13/
 node_modules/
 desktop.ini
 
+# Certificados e chaves TLS (T115: nunca versionados)
+*.key
+*.pem
+*.crt
+servidor/tls/
+**/tls/
+
 # Relatórios gerados sem dono/revisão (T46: afirmações erradas; correções em docs/qa/)
 reports/
 
 # estado do plugin ECC (fica no projeto, fora do git); ** pega cópia criada por hook rodando em subpasta
 .claude/ecc-data/
 **/.claude/ecc-data/
+
+# Perfis criados pelo usuário (T153, wizard --novo-perfil): fora do git. Os perfis já rastreados continuam rastreados.
+profiles/*.json
+!profiles/_template.json
+!profiles/schema.json

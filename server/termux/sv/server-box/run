@@ -1,4 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/sh
-# Servico runit do painel: o runit religa na hora se cair.
+# Servico runit do painel (bind exclusivo em loopback 127.0.0.1, protegido por proxy TLS)
 exec 2>&1
+export HOST="127.0.0.1"
+export PORT="8080"
 exec node "$HOME/servidor/panel/server-box/server.js"

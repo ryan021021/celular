@@ -17,6 +17,7 @@ const ESTADOS = ["ok", "aviso", "falha", "unknown"];
 const LIMITE_DISCO_MB = { aviso: 1024, falha: 256 };
 const LIMITE_BATERIA = 20;
 const IDADE_MAX_BACKUP_H = 48;
+const LIMITE_SAIDA_SSH = 65536; // bytes guardados da saída do SSH; passou daqui, o relatório avisa
 
 // Roda no aparelho com `sh -s`, pelo stdin (sem quoting no ssh). Só comandos de leitura.
 export const SCRIPT_DIAG = `
@@ -65,60 +66,59 @@ export function formatarMB(mb) {
   return mb >= 1024 ? `${(mb / 1024).toFixed(1).replace(".", ",")} GB (${mb} MB)` : `${mb} MB`;
 }
 
+const FONTE_SSH = "SSH no aparelho (sh -s): sv status, df -Pk, termux-battery-status, backup-ultimo.json";
+const FONTE_BATERIA = "termux-battery-status (Termux:API) no aparelho";
+const FONTE_CAPS = "SSH no aparelho: curl 127.0.0.1:8080/api/v1/capabilities com o token lido no aparelho";
+
+// serviços: tudo "run:" é ok; qualquer outro estado ou ausência de lista é aviso
+function itemServicos(d) {
+  if (d.servicos.length === 0) return naoMedido("servicos", FONTE_SSH, "nenhum serviço listado em $PREFIX/var/service", true);
+  const fora = d.servicos.filter(s => !s.status.startsWith("run:"));
+  const lista = d.servicos.map(s => `${s.nome}=${s.status.startsWith("run:") ? "run" : (s.status.split(":")[0] || "?")}`).join(", ");
+  if (fora.length === 0) return item("servicos", lista, "ok", FONTE_SSH);
+  return item("servicos", lista, "aviso", FONTE_SSH, `fora de run: ${fora.map(s => s.nome).join(", ")}`, true);
+}
+
+// disco: em MB livres
+function itemDisco(d) {
+  if (d.disco === null) return naoMedido("disco", FONTE_SSH, "df não devolveu espaço livre", true);
+  const mb = Math.round(d.disco);
+  const estado = mb < LIMITE_DISCO_MB.falha ? "falha" : mb < LIMITE_DISCO_MB.aviso ? "aviso" : "ok";
+  return item("disco", mb, estado, FONTE_SSH, estado === "ok" ? null : `espaço livre abaixo de ${LIMITE_DISCO_MB[estado]} MB`, true, "MB");
+}
+
+// bateria: em % vinda só do termux-battery-status; sem ele é não medida (não é aviso)
+function itemBateria(d) {
+  if (d.bateria === null) return naoMedido("bateria", FONTE_BATERIA, `não medida: ${d.bateriaMotivo}`);
+  const baixa = d.bateria < LIMITE_BATERIA;
+  return item("bateria", d.bateria, baixa ? "aviso" : "ok", FONTE_BATERIA, baixa ? `abaixo de ${LIMITE_BATERIA}%` : null, false, "%");
+}
+
+// último backup: idade pelo marcador que o tools/server/backup.sh grava
+function itemBackup(d, agora) {
+  if (!d.backup) return item("backup", null, "aviso", FONTE_SSH, "nenhum backup registrado (backup-ultimo.json ausente)", true);
+  let info = null;
+  try { info = JSON.parse(d.backup); } catch {}
+  if (!info || typeof info.at !== "number") return item("backup", null, "aviso", FONTE_SSH, "backup-ultimo.json ilegível", true);
+  const horas = (agora() - info.at) / 3_600_000;
+  const estado = horas > IDADE_MAX_BACKUP_H ? "aviso" : "ok";
+  return item("backup", { arquivo: info.file, horas: Math.round(horas) }, estado, FONTE_SSH,
+    estado === "ok" ? null : `último backup com ${Math.round(horas)} h (limite ${IDADE_MAX_BACKUP_H} h)`, true);
+}
+
 function itensSsh(saida, erro, agora) {
-  const fonteSsh = "SSH no aparelho (sh -s): sv status, df -Pk, termux-battery-status, backup-ultimo.json";
-  const fonteBat = "termux-battery-status (Termux:API) no aparelho";
-  const fonteCaps = "SSH no aparelho: curl 127.0.0.1:8080/api/v1/capabilities com o token lido no aparelho";
   if (erro) {
     return [
-      naoMedido("servicos", fonteSsh, `não medido: ${erro}`, true),
-      naoMedido("disco", fonteSsh, `não medido: ${erro}`, true),
-      naoMedido("bateria", fonteSsh, `não medido: ${erro}`),
-      naoMedido("backup", fonteSsh, `não medido: ${erro}`, true),
-      naoMedido("capabilities", fonteCaps, `não medido: ${erro}`),
+      naoMedido("servicos", FONTE_SSH, `não medido: ${erro}`, true),
+      naoMedido("disco", FONTE_SSH, `não medido: ${erro}`, true),
+      naoMedido("bateria", FONTE_SSH, `não medido: ${erro}`),
+      naoMedido("backup", FONTE_SSH, `não medido: ${erro}`, true),
+      naoMedido("capabilities", FONTE_CAPS, `não medido: ${erro}`),
     ];
   }
   const d = interpretarSaidaSsh(saida);
-  const out = [];
-
-  // serviços: tudo "run:" é ok; qualquer outro estado ou ausência de lista é aviso
-  if (d.servicos.length === 0) out.push(naoMedido("servicos", fonteSsh, "nenhum serviço listado em $PREFIX/var/service", true));
-  else {
-    const fora = d.servicos.filter(s => !s.status.startsWith("run:"));
-    const lista = d.servicos.map(s => `${s.nome}=${s.status.startsWith("run:") ? "run" : (s.status.split(":")[0] || "?")}`).join(", ");
-    if (fora.length === 0) out.push(item("servicos", lista, "ok", fonteSsh));
-    else out.push(item("servicos", lista, "aviso", fonteSsh, `fora de run: ${fora.map(s => s.nome).join(", ")}`, true));
-  }
-
-  // disco: em MB livres
-  if (d.disco === null) out.push(naoMedido("disco", fonteSsh, "df não devolveu espaço livre", true));
-  else {
-    const mb = Math.round(d.disco);
-    const estado = mb < LIMITE_DISCO_MB.falha ? "falha" : mb < LIMITE_DISCO_MB.aviso ? "aviso" : "ok";
-    out.push(item("disco", mb, estado, fonteSsh, estado === "ok" ? null : `espaço livre abaixo de ${LIMITE_DISCO_MB[estado]} MB`, true, "MB"));
-  }
-
-  // bateria: em % vinda só do termux-battery-status; sem ele é não medida (não é aviso)
-  if (d.bateria === null) out.push(naoMedido("bateria", fonteBat, `não medida: ${d.bateriaMotivo}`));
-  else out.push(item("bateria", d.bateria, d.bateria < LIMITE_BATERIA ? "aviso" : "ok", fonteBat, d.bateria < LIMITE_BATERIA ? `abaixo de ${LIMITE_BATERIA}%` : null, false, "%"));
-
-  // último backup: idade pelo marcador que o tools/server/backup.sh grava
-  if (!d.backup) out.push(item("backup", null, "aviso", fonteSsh, "nenhum backup registrado (backup-ultimo.json ausente)", true));
-  else {
-    let info = null;
-    try { info = JSON.parse(d.backup); } catch {}
-    if (!info || typeof info.at !== "number") out.push(item("backup", null, "aviso", fonteSsh, "backup-ultimo.json ilegível", true));
-    else {
-      const horas = (agora() - info.at) / 3_600_000;
-      const estado = horas > IDADE_MAX_BACKUP_H ? "aviso" : "ok";
-      out.push(item("backup", { arquivo: info.file, horas: Math.round(horas) }, estado, fonteSsh,
-        estado === "ok" ? null : `último backup com ${Math.round(horas)} h (limite ${IDADE_MAX_BACKUP_H} h)`, true));
-    }
-  }
-
   // capabilities: lidas no aparelho com o token (T75); o PC só recebe o resultado, nunca o token
-  out.push(itemCapacidades(saida));
-  return out;
+  return [itemServicos(d), itemDisco(d), itemBateria(d), itemBackup(d, agora), itemCapacidades(saida)];
 }
 
 async function itensHttp(base, fetchFn) {
@@ -159,6 +159,7 @@ export async function diagnosticar({ perfil = null, fetchFn = fetch, sshFn = exe
   } else {
     const r = await sshFn(perfil);
     itens.push(...itensSsh(r.ok ? r.saida : "", r.ok ? null : r.erro, agora));
+    if (r.cortada) itens.push(item("saida_ssh", null, "aviso", "SSH no aparelho (sh -s)", "a saída chegou ao limite de 64 KB e pode estar cortada", false));
   }
   const codigo = itens.some(i => i.estado === "falha") ? 2
     : itens.some(i => i.estado === "aviso" || (i.estado === "unknown" && i.obrigatorio)) ? 1 : 0;
@@ -176,9 +177,14 @@ export function executarSsh(perfil, { timeoutMs = 20000 } = {}) {
     const p = spawn("ssh", args, { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     let out = "";
     const t = setTimeout(() => { p.kill(); resolver({ ok: false, erro: "tempo esgotado no SSH" }); }, timeoutMs);
-    p.stdout.on("data", c => { if (out.length < 65536) out += c; });
+    p.stdout.on("data", c => { if (out.length < LIMITE_SAIDA_SSH) out += c; });
     p.on("error", () => { clearTimeout(t); resolver({ ok: false, erro: "ssh não encontrado" }); });
-    p.on("close", code => { clearTimeout(t); resolver(code === 0 ? { ok: true, saida: out } : { ok: false, erro: `ssh saiu com código ${code}` }); });
+    p.on("close", code => {
+      clearTimeout(t);
+      // chegou ao limite: a saída pode ter sido cortada; o relatório avisa (item saida_ssh)
+      const cortada = out.length >= LIMITE_SAIDA_SSH;
+      resolver(code === 0 ? { ok: true, saida: out, cortada } : { ok: false, erro: `ssh saiu com código ${code}` });
+    });
     p.stdin.end(SCRIPT_DIAG + SCRIPT_CAPACIDADES);
   });
 }

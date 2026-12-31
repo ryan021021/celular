@@ -125,7 +125,7 @@ test("T113: parar --apply derruba os serviços do projeto, tira do boot e do cro
     assert.ok(existsSync(join(a.prefix, "var", "service", s, "down")), `${s} com arquivo down (o watchdog respeita)`);
     assert.ok(chamadasSv(a).includes(`sv down ${s}`), `sv down ${s}`);
   }
-  assert.ok(!existsSync(join(a.prefix, "var", "service", "sshd", "down")), "sshd fica de pé: é o acesso do Ryan");
+  assert.ok(!existsSync(join(a.prefix, "var", "service", "sshd", "down")), "sshd fica de pé: é o acesso do dono");
   assert.ok(!existsSync(join(a.prefix, "var", "service", "crond", "down")));
   assert.ok(!existsSync(join(a.home, ".termux", "boot", "boot.sh")), "fora do boot");
   assert.ok(existsSync(join(a.home, ".termux", "boot", "boot.sh.parado")), "guardado, não apagado");
@@ -179,7 +179,7 @@ test("T113: boot.sh não sobe nada quando o servidor foi parado", () => {
   assert.ok(!existsSync(log), "nenhum comando do boot rodou");
 });
 
-test("T113: serviço que o Ryan já deixou desligado (down antigo) continua desligado depois do retomar", () => {
+test("T113: serviço que o dono já deixou desligado (down antigo) continua desligado depois do retomar", () => {
   const a = ambiente();
   writeFileSync(join(a.prefix, "var", "service", "sftp", "down"), "");
   assert.equal(a.rodar(["parar", "--apply"]).status, 0);

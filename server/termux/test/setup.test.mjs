@@ -14,8 +14,8 @@ const aqui = dirname(fileURLToPath(import.meta.url));
 const SETUP = join(aqui, "..", "setup.sh");
 const fw = p => p.replace(/\\/g, "/");
 const ENV = comShDoGit(process.env);
-const PACOTES = ["openssh", "termux-services", "termux-api", "cronie", "nodejs", "nano", "curl", "git", "rclone"];
-const SERVICOS = ["server-box", "alertas", "agentops", "sftp", "egress"];
+const PACOTES = ["openssh", "termux-services", "termux-api", "cronie", "nodejs", "nano", "curl", "git", "rclone", "openssl-tool"];
+const SERVICOS = ["server-box", "alertas", "agentops", "sftp", "egress", "proxy"];
 const CRON_ALHEIO = "0 3 * * * echo meu-cron-que-nao-e-do-projeto";
 const CHAVE = "ssh-ed25519 AAAAFAKE chave-de-teste\n";
 

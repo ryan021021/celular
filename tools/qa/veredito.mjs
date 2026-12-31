@@ -28,3 +28,9 @@ export function veredito(r, s, nome) {
   if (s.pulados > 0 && CRITICAS.some(re => re.test(nome))) return { ok: false, motivo: `${s.pulados} teste(s) pulado(s) em suíte crítica` };
   return { ok: true, motivo: '' };
 }
+
+/** Suíte morta pelo prazo não imprime resumo: diagnóstico claro em vez de "resumo não encontrado". null se não travou. */
+export function resumoDeTravada(r, limiteMs) {
+  if (!r.travou) return null;
+  return `estourou ${limiteMs / 1000} s (limite do prazo; sem resumo do node --test) · rodou ${(r.ms / 1000).toFixed(1)} s`;
+}

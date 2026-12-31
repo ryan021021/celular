@@ -56,7 +56,7 @@ export function ipLocalValido(ip) {
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
 }
 
-/** Lê o IP do Wi-Fi na saída de `adb shell cmd wifi status` (WifiInfo ... IP: /192.168.1.170) ou de `ip addr` (inet ...). */
+/** Lê o IP do Wi-Fi na saída de `adb shell cmd wifi status` (WifiInfo ... IP: /192.0.2.10) ou de `ip addr` (inet ...). */
 export function lerIpDoAdb(texto) {
   const t = String(texto ?? "");
   const m = t.match(/\bIP:\s*\/?(\d{1,3}(?:\.\d{1,3}){3})/) || t.match(/\binet\s+(\d{1,3}(?:\.\d{1,3}){3})\//);
@@ -228,7 +228,7 @@ export async function resolverPerfil(perfil, opcoes = {}) {
   return { perfil: { ...perfil, network: { ...perfil.network, ip: achado.ip } }, achado };
 }
 
-/** Uma linha para o log do chamador: "IP 192.168.1.170 (via varredura, identidade provada)". */
+/** Uma linha para o log do chamador: "IP 192.0.2.10 (via varredura, identidade provada)". */
 export function descreverAchado(achado) {
   if (!achado.ok) return achado.erro;
   return `IP ${achado.ip} (via ${achado.via}, ${achado.verificado ? "identidade provada" : "identidade não provada: perfil sem impressão digital"})`;

@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Device = "a13",
+    [string]$Device = "",
     [ValidateSet("Check", "Push", "Install", "Start", "Test", "Health", "All")]
     [string]$Step = "All",
     [switch]$DryRun
@@ -13,14 +13,24 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+# T151: o deploy escreve no aparelho -> -Device obrigatorio e validado (o padrao online_server nao vale aqui).
+. (Join-Path $root "tools\common.ps1")
+try { $Device = Resolve-DeviceId $Device -ExigirExplicito } catch { Write-Host "[ERRO] $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
 $profilePath = Join-Path $root "profiles\$Device.json"
 if (-not (Test-Path $profilePath)) { Write-Host "[ERRO] Perfil nao encontrado: $profilePath" -ForegroundColor Red; exit 1 }
 $dev = Get-Content $profilePath -Raw | ConvertFrom-Json
 $net = $dev.network
-if (-not $net -or -not $net.ip -or -not $net.ssh_user) { Write-Host "[ERRO] Perfil '$Device' sem network.ip / network.ssh_user." -ForegroundColor Red; exit 1 }
+if (-not $net -or -not $net.ssh_user) { Write-Host "[ERRO] Perfil '$Device' sem network.ssh_user." -ForegroundColor Red; exit 1 }
+# T153: o perfil novo do wizard pode vir com network.ip null; o achador (abaixo) acha o IP provando a host key.
+Write-Host "[aparelho] $($dev.name) (perfil $Device), serial $(if ($dev.serial) { $dev.serial } else { '(sem serial no perfil)' })" -ForegroundColor Cyan
 
 # T80: network.ip e so uma dica. O achador (cache, perfil, adb, varredura) confere a chave de host publica do perfil e devolve o IP atual.
 # Em -DryRun nao toca na rede. Se nao achar, segue com o IP do perfil e o erro aparece no passo de SSH.
+if (-not $DryRun -and $net.ssh_hostkey_sha256 -and -not (Get-Command node -ErrorAction SilentlyContinue)) {
+    # T153 (N1): sem node o achador nao roda; com host key no perfil, sem prova = nada de ssh.
+    Write-Host "[ERRO] Perfil '$Device' tem host key, mas o achador nao roda sem o node no PATH. Instale o Node.js e rode de novo. Nada foi enviado." -ForegroundColor Red
+    exit 1
+}
 if (-not $DryRun -and (Get-Command node -ErrorAction SilentlyContinue)) {
     $prevEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
     $achado = & node (Join-Path $root "tools\lib\achar-aparelho.mjs") --perfil $Device 2>$null
@@ -28,7 +38,15 @@ if (-not $DryRun -and (Get-Command node -ErrorAction SilentlyContinue)) {
     if ($achadoCodigo -eq 0 -and $achado -match '^\d{1,3}(\.\d{1,3}){3}$') {
         if ("$achado" -ne "$($net.ip)") { Write-Host "[achar] IP atual: $achado (o perfil diz $($net.ip))" -ForegroundColor Yellow }
         $net.ip = "$achado"
+    } elseif ($net.ssh_hostkey_sha256) {
+        # T153 (M1): com host key no perfil, so vale o IP provado; o ssh com accept-new confiaria em qualquer maquina naquele IP.
+        Write-Host "[ERRO] O achador nao provou a host key do perfil '$Device' (celular na Wi-Fi? sshd ligado? host key certa?). Nada foi enviado." -ForegroundColor Red
+        exit 1
     } else { Write-Host "[AVISO] Nao achei o aparelho pelo achador; usando o IP do perfil ($($net.ip))." -ForegroundColor Yellow }
+}
+if (-not $net.ip) {
+    if ($DryRun) { $net | Add-Member -NotePropertyName ip -NotePropertyValue "<ip>" -Force; Write-Host "[achar] O IP sera achado na hora pelo achador (perfil sem network.ip)." -ForegroundColor Yellow }
+    else { Write-Host "[ERRO] Perfil '$Device' sem network.ip e o achador nao encontrou o aparelho (Wi-Fi ligada? cabo? host key do perfil certa?)." -ForegroundColor Red; exit 1 }
 }
 
 $port = if ($net.ssh_port) { $net.ssh_port } else { 8022 }

@@ -14,8 +14,8 @@ Tasks: 550 total,   1 running, 549 sleeping,   0 stopped,   0 zombie
  8140 shell        20   0  11M 3.1M 1.9M R 14.0   0.0   0:00.30 top -b -n 2 -d 1 -m 12
   266 root         20   0    0    0    0 I  4.0   0.0   0:03.63 [kworker/u16:5-five_hook_wq]
  1027 system       18  -2 2.4G 340M 174M S  1.0   9.1   1:32.64 system_server
- 7652 u0_a271      20   0 188M  43M  23M S  2.5   1.1   0:03.91 node /data/data/com.termux/files/home/servidor/panel/server-box/server.js --token-secreto
- 7660 u0_a271      20   0 187M  41M  22M S  0.0   1.1   0:02.94 node /data/data/com.termux/files/home/servidor/panel/server-box/alerts.mjs`;
+ 7652 u0_a123      20   0 188M  43M  23M S  2.5   1.1   0:03.91 node /data/data/com.termux/files/home/servidor/panel/server-box/server.js --token-secreto
+ 7660 u0_a123      20   0 187M  41M  22M S  0.0   1.1   0:02.94 node /data/data/com.termux/files/home/servidor/panel/server-box/alerts.mjs`;
 
 const THERMAL = `IsStatusOverride: false
 Thermal Status: 0

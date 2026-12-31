@@ -1,2 +1,0 @@
-# TRAVA DE EMERGÊNCIA (opcional): crie conteúdo aqui se desejar forçar a parada imediata dos ciclos autônomos dos agentes.
-# Em operação normal, os agentes GEM-IDE-1 e GEM-IDE-2 operam no modelo "Loop Seguro Delimitado" (lotes de até 20-25 turnos por conversa) sem polling passivo.

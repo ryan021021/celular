@@ -9,7 +9,7 @@ const ALLOW = parseAllow("anthropic.com,claude.ai,claude.com");
 
 test("allowed: domínio e subdomínios permitidos; parecidos e truques não", () => {
   for (const h of ["anthropic.com", "api.anthropic.com", "API.Anthropic.COM.", "claude.ai", "x.claude.com"]) assert.ok(allowed(h, ALLOW), h);
-  for (const h of ["evilanthropic.com", "anthropic.com.evil.com", "claude.ai.attacker.net", "", "example.com", "anthropic.com@evil.com", "a/anthropic.com"]) assert.equal(allowed(h, ALLOW), false, h);
+  for (const h of ["evilanthropic.com", "anthropic.com.evil.com", "claude.ai.attacker.net", "", "example.com", "anthropic.com@evil.example", "a/anthropic.com"]) assert.equal(allowed(h, ALLOW), false, h);
 });
 
 function startProxy(t, connectFn) {

@@ -13,9 +13,9 @@ import { avaliar, preflight, formatarTexto, coletarAparelho, SCRIPT_EXTRA, relat
 function saida(o = {}) {
   const d = {
     uname_m: "aarch64", uname_s: "Linux", uname_r: "5.10.209-android14", abi: "arm64-v8a",
-    prefix: "/data/data/com.termux/files/usr", uid: "10304", node: "v26.4.0", cores: "8",
+    prefix: "/data/data/com.termux/files/usr", uid: "10999", node: "v26.4.0", cores: "8",
     home_df: "/dev/block/dm-47 110000000 40000000 70785024 37% /data", servicos: "agentops alertas egress server-box sftp sshd crond ",
-    bateria: "", ips: "wlan0=192.168.1.164/24 ",
+    bateria: "", ips: "wlan0=192.168.50.164/24 ",
     android_release: "15", android_sdk: "35", termux_fonte: "F_DROID", termux_versao: "0.118.3", boot_script: "sim", boot_app: "sim",
     ...o,
   };
@@ -181,29 +181,29 @@ test("saída em texto: itens, como corrigir só quando não é GO, e resultado f
 });
 
 test("T82: com o IP do perfil errado, o preflight lê o aparelho no IP que o achador encontrou", async () => {
-  const DIGITAL = impressaoDeChave("AAAAC3NzaC1lZDI1NTE5AAAAIBGJQ9qZPF9eB4nbXnKf8apPdtGkpNM6AQtTrNWYv7NI");
+  const DIGITAL = impressaoDeChave("AAAAC3NzaC1lZDI1NTE5AAAAIKja5F/PrLZjHUj0v9gvLoRmf2jmgZ2ykKa5bSBGqQei"); // chave descartável de teste: trava:chave-descartavel
   const rede = {
-    portaAberta: async ip => ip === "192.168.1.170", impressao: async () => ({ impressao: DIGITAL }),
-    ipPeloAdb: async () => ({ erro: "adb sem aparelho" }), interfaces: () => ({ w: [{ family: "IPv4", address: "192.168.1.50", internal: false }] }),
+    portaAberta: async ip => ip === "192.168.50.170", impressao: async () => ({ impressao: DIGITAL }),
+    ipPeloAdb: async () => ({ erro: "adb sem aparelho" }), interfaces: () => ({ w: [{ family: "IPv4", address: "192.168.50.50", internal: false }] }),
   };
-  const perfil = { id: "a15", network: { ip: "192.168.1.99", ssh_port: 8022, ssh_user: "u", ssh_hostkey_sha256: `SHA256:${DIGITAL}` } };
+  const perfil = { id: "a15", network: { ip: "192.168.50.99", ssh_port: 8022, ssh_user: "u", ssh_hostkey_sha256: `SHA256:${DIGITAL}` } };
   const lidos = [];
   const rel = await preflight({
     perfil,
     resolver: p => resolverPerfil(p, { rede, cacheDir: mkdtempSync(join(tmpdir(), "pf-")) }),
     coletaAparelho: async p => { lidos.push(p.network.ip); return montar({}, "a15"); },
   });
-  assert.deepEqual(lidos, ["192.168.1.170"], "leu o aparelho no IP errado do perfil");
+  assert.deepEqual(lidos, ["192.168.50.170"], "leu o aparelho no IP errado do perfil");
   assert.equal(rel.codigo, 0);
-  assert.deepEqual(rel.achado, { ip: "192.168.1.170", via: "varredura", verificado: true });
-  assert.match(formatarTexto(rel), /Aparelho achado em 192\.168\.1\.170 \(via varredura, identidade provada\)/);
-  assert.equal(perfil.network.ip, "192.168.1.99", "alterou o perfil original");
+  assert.deepEqual(rel.achado, { ip: "192.168.50.170", via: "varredura", verificado: true });
+  assert.match(formatarTexto(rel), /Aparelho achado em 192.168.50.170 \(via varredura, identidade provada\)/);
+  assert.equal(perfil.network.ip, "192.168.50.99", "alterou o perfil original");
 });
 
 test("T82: se o achador não acha, o preflight tenta o IP do perfil e vira NO-GO com o motivo", async () => {
   const rede = { portaAberta: async () => false, impressao: async () => ({ erro: "x" }), ipPeloAdb: async () => ({ erro: "sem adb" }), interfaces: () => ({}) };
   const rel = await preflight({
-    perfil: { id: "a15", network: { ip: "192.168.1.99", ssh_hostkey_sha256: "SHA256:abc" } },
+    perfil: { id: "a15", network: { ip: "192.168.50.99", ssh_hostkey_sha256: "SHA256:abc" } },
     resolver: p => resolverPerfil(p, { rede, cacheDir: mkdtempSync(join(tmpdir(), "pf-")) }),
     coletaAparelho: async () => { throw new Error("tempo esgotado"); },
   });

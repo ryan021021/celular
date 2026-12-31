@@ -8,7 +8,7 @@
 // arquivos fora da pasta). pc-hermes fica desligado até um teste provar que é seguro (Q2).
 //
 // Config (fora do git): %USERPROFILE%\.servidor-a13\worker.json (ou o caminho em WORKER_CONFIG)
-//   {"url": "http://192.168.1.127:8090", "token": "<token do worker>", "workdir": "C:/Users/<voce>/agentes-pc"}
+//   {"url": "http://<ip do servidor>:8090", "token": "<token do worker>", "workdir": "C:/Users/<voce>/agentes-pc"}
 // Uso:
 //   node tools/worker/worker.mjs            -> fica rodando (heartbeat 30 s, busca a cada 10 s)
 //   node tools/worker/worker.mjs --once     -> um ciclo só

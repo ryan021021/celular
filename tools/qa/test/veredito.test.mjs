@@ -65,3 +65,9 @@ test('T127: regressao.mjs vira etapa vermelha (e não quebra) quando o resumo so
   const src = readFileSync(new URL('../regressao.mjs', import.meta.url), 'utf8');
   assert.match(src, /try \{ s = resumoNodeTest\(r\.out\); \} catch/);
 });
+
+test('resumoDeTravada diz "estourou N s" e não confunde com resumo ausente', async () => {
+  const { resumoDeTravada } = await import('../veredito.mjs');
+  assert.equal(resumoDeTravada({ travou: true, ms: 180_400 }, 180_000), 'estourou 180 s (limite do prazo; sem resumo do node --test) · rodou 180.4 s');
+  assert.equal(resumoDeTravada({ travou: false, ms: 5000 }, 180_000), null);
+});

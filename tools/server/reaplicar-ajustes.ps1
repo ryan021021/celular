@@ -1,11 +1,10 @@
 [CmdletBinding()]
-param([string]$Device = "a13", [string]$Serial = "", [switch]$SoConferir)
+param([string]$Device = "", [string]$Serial = "", [switch]$SoConferir)
 # serial vem do perfil (profiles/<Device>.json), não fica fixo no script (R7 da QA)
-if (-not $Serial) {
-  $perfil = Join-Path $PSScriptRoot "..\..\profiles\$Device.json"
-  $Serial = (Get-Content $perfil -Raw | ConvertFrom-Json).serial
-  if (-not $Serial) { Write-Host "[ERRO] perfil $Device sem serial" -ForegroundColor Red; exit 1 }
-}
+# T151: corrigir escreve no aparelho -> -Device obrigatorio; so o -SoConferir (so le) aceita o padrao online_server.
+. (Join-Path $PSScriptRoot "..\common.ps1")
+try { $alvo = Select-WriteDevice -Device $Device -Serial $Serial -PermitirPadrao:$SoConferir } catch { Write-Host "[ERRO] $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
+$Device = $alvo.Id; $Serial = $alvo.Serial
 # Reaplica pelo ADB (cabo) os ajustes do servidor que já voltaram ao padrão sozinhos (T30).
 # O Termux não consegue: o comando settings exige o shell do ADB (INTERACT_ACROSS_USERS / app_process bloqueados).
 #   .\reaplicar-ajustes.ps1 -SoConferir   -> só mostra o que está diferente

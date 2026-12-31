@@ -1,0 +1,18 @@
+# Changelog
+
+Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+
+## [Não lançado]
+
+### Adicionado
+- Instalação guiada: `node tools/install/wizard.mjs --novo-perfil <id>` cria o perfil lendo o aparelho pelo adb, e `--instalar <id>` mostra o plano, pede confirmação e faz o deploy. `--sim` simula. O `INSTALAR_SERVIDOR.bat` faz tudo isso com dois cliques.
+- Guia de instalação do zero: [docs/INSTALAR.md](docs/INSTALAR.md).
+- Perfis de exemplo em `profiles/exemplos/`.
+- Exportação pública por lista branca com trava de dados pessoais (`tools/publicar/`).
+
+### Mudado
+- O aparelho padrão é o único perfil com `status: online_server`, e não mais um aparelho fixo. Ele vale só para conectar e espelhar; tudo que escreve no celular exige o perfil pelo nome.
+- A documentação de operação, rede, segurança e recuperação vale para qualquer aparelho, com `<ip>` e `<usuario>` vindos do perfil.
+
+### Removido
+- O Galaxy A13 como servidor padrão. O perfil dele ficou como `aposentado`.
