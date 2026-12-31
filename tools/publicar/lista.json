@@ -44,7 +44,11 @@
     "tools/qa/test/perfis.test.mjs",
     "tools/qa/test/veredito.test.mjs",
     "tools/qa/test/sh-do-git.test.mjs",
-    ".github/workflows/ci.yml"
+    ".github/**",
+    "docs/README.md",
+    "docs/engineering/REPOSITORY_STRUCTURE.md",
+    "docs/engineering/STRUCTURAL_MIGRATION_LOG.md",
+    "tools/qa/test/estrutura.test.mjs"
   ],
   "excluir": [
     "tools/connect/legacy/**",
@@ -58,7 +62,6 @@
     "docs/log/**",
     "docs/qa/**",
     "docs/audit/**",
-    "docs/engineering/**",
     "reports/**",
     "backups/**",
     "assets/**",

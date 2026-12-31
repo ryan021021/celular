@@ -28,4 +28,4 @@ Serviços no servidor (todos no runit, voltam sozinhos em ~1 s se caírem e sobe
 | Deploy do painel | `git push <remoto do perfil> celular` em `server/panel/server-box` (testes + rollback automático) |
 
 O token admin fica em `~/servidor/agentops.token` no servidor: leia por SSH quando precisar, não guarde em arquivo do projeto.
-Recuperação de desastre: `reports/2026-10-18/disaster-recovery.md` (agora inclui agentops e sftp no backup).
+Recuperação de desastre: [DISASTER_RECOVERY](DISASTER_RECOVERY.md) (o backup inclui agentops e sftp).

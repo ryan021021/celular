@@ -17,6 +17,18 @@ Transforma um celular Android parado, inclusive com a tela quebrada, num servido
 - Não promete "todo Android": foi testado no Galaxy A15 (Android 16) e no Galaxy A13 (Android 14). O preflight diz se o seu aparelho serve.
 - Não manda telemetria e não depende de conta ou serviço na nuvem.
 
+## Este ou o Kraken Mesh?
+
+Os dois fazem de um celular um servidor. Escolha pelo jeito de usar:
+
+| | Este projeto | [Kraken Mesh](https://github.com/ryan021021/ryx-termux-toolkit) |
+|---|---|---|
+| Quem comanda | o PC com Windows, pelo cabo ou pela Wi-Fi | o próprio celular; o computador é opcional |
+| Bom para | celular de tela quebrada, espelhar a tela, deploy e backup a partir do PC | loja de programas, agentes e bots de IA, vários celulares em rede |
+| Feito em | Node.js, PowerShell e shell | Python, só com a biblioteca padrão |
+
+São independentes: um não precisa do outro. Não instale os dois no mesmo celular, porque ambos cuidam do SSH e dos serviços.
+
 ## Comece aqui
 
 1. Siga o guia **[docs/INSTALAR.md](docs/INSTALAR.md)**: requisitos, preparar o celular, criar o perfil e instalar.
@@ -34,6 +46,7 @@ Depois de instalado:
 
 - [Instalar](docs/INSTALAR.md) · [Operação](docs/OPERATIONS.md) · [Arquitetura](docs/ARCHITECTURE.md)
 - [Segurança](SECURITY.md) · [Modelo de segurança](docs/SECURITY_MODEL.md) · [Rede, arquivos e DNS](docs/NETWORK_DNS_FILES.md) · [Recuperação](docs/DISASTER_RECOVERY.md)
+- [Todos os documentos](docs/README.md) · [Estrutura do repositório](docs/engineering/REPOSITORY_STRUCTURE.md)
 - [Como contribuir](CONTRIBUTING.md) · [Mudanças](CHANGELOG.md)
 
 ## Créditos
