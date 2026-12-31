@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Proxy Reverso TLS seguro na frente do painel server-box
+exec 2>&1
+export TARGET_PORT=8080
+export PROXY_PORT=8443
+exec node "$HOME/servidor/termux/tls-proxy.mjs"

@@ -149,7 +149,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const secrets = [readText(join(S, "painel.token")), readJson(join(S, "alertas.json"), {}).ntfy_topic].filter(Boolean);
     const app = createApp({ dir: join(S, "agentops-data"), profiles, adapters, adminToken, workers, secrets });
     const port = Number(process.env.AGENTOPS_PORT) || 8090;
-    const server = createServer(app.handler).listen(port, "0.0.0.0", () => console.log(`[agentops] ouvindo em :${port}; perfis: ${Object.keys(profiles).join(", ")}; workers: ${Object.keys(workers).length}; pausado: ${app.store.state.paused}`));
+    const host = process.env.AGENTOPS_HOST || "127.0.0.1";
+    const server = createServer(app.handler).listen(port, host, () => console.log(`[agentops] ouvindo em ${host}:${port}; perfis: ${Object.keys(profiles).join(", ")}; workers: ${Object.keys(workers).length}; pausado: ${app.store.state.paused}`));
     const timer = setInterval(app.tick, 5_000);
     const stop = () => { clearInterval(timer); app.runner.abortAll(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 6_000).unref(); };
     process.on("SIGTERM", stop); process.on("SIGINT", stop);

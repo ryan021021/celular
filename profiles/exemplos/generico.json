@@ -1,0 +1,20 @@
+{
+  "id": "generico",
+  "name": "Android genérico (exemplo)",
+  "brand": "<marca>",
+  "model": "<modelo>",
+  "serial": null,
+  "status": "online_server",
+  "network": {
+    "ip": "192.0.2.10",
+    "wifi_adb_port": 5555,
+    "ssh_port": 8022,
+    "ssh_user": "u0_aXXX",
+    "ssh_key": "~/.ssh/id_ed25519",
+    "ssh_hostkey_sha256": "SHA256:<preencher>"
+  },
+  "scrcpy_args": [
+    "--no-audio"
+  ],
+  "notes": "Perfil de exemplo para qualquer Android com Termux. Copie para profiles/<id>.json (id só com a-z, 0-9 e _) e preencha serial, IP, ssh_user e host key do seu aparelho. Só um perfil pode ter status online_server."
+}

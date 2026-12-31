@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -44,10 +44,19 @@ test('T78 - carregarPerfil: rejeita perfil ausente ou inexistente', () => {
 });
 
 test('T78 - carregarPerfil: carrega a15 com remote e branch configurados', () => {
-  const p = carregarPerfil('a15');
-  assert.equal(p.perfil.id, 'a15');
-  assert.equal(p.branch, 'celular');
-  assert.ok(p.remote.includes('ssh://'));
+  // o perfil de verdade não vai no repositório público: vale o de exemplo, com o nome que a pessoa daria
+  const raiz = mkdtempSync(join(tmpdir(), 'sb-perfil-'));
+  try {
+    mkdirSync(join(raiz, 'profiles'));
+    const exemplo = readFileSync(new URL('../../../profiles/exemplos/samsung_a15.json', import.meta.url), 'utf8');
+    writeFileSync(join(raiz, 'profiles', 'a15.json'), JSON.stringify({ ...JSON.parse(exemplo), id: 'a15' }));
+    const p = carregarPerfil('a15', raiz);
+    assert.equal(p.perfil.id, 'a15');
+    assert.equal(p.branch, 'celular');
+    assert.ok(p.remote.includes('ssh://'));
+  } finally {
+    rmSync(raiz, { recursive: true, force: true });
+  }
 });
 
 test('T78 - ciclo completo com repositório e remoto falso: listar e rollback', async () => {

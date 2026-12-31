@@ -4,9 +4,9 @@
  * de comandos só de leitura e produz um snapshot por linha (JSON) no esquema do receptor
  * do painel (server-box/adb-recebe.mjs): {cpuPct, temps:{cpu,gpu,skin,battery}, topApps:[{name,cpuPct}]}.
  *
- *   node tools/server/adb-coletor.mjs --teste [--vezes 3] [--perfil a13]
+ *   node tools/server/adb-coletor.mjs --teste [--vezes 3] --perfil <id>
  *       só lê e imprime aqui; não envia nada e não precisa de chave.
- *   node tools/server/adb-coletor.mjs [--perfil a13]
+ *   node tools/server/adb-coletor.mjs --perfil <id>      (o id é obrigatório: T151)
  *       envia ao A13 por UMA conexão ssh com a chave restrita ~/.ssh/a13_adb_coletor
  *       (no A13: command="node ~/servidor/panel/server-box/adb-recebe.mjs",restrict,from="<IP do PC>").
  *       Este script NUNCA cria chave: sem a chave, ele explica e sai.
@@ -20,6 +20,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolverAparelho } from "../lib/aparelho-padrao.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const EVERY_MS = 5_000;
@@ -140,15 +141,16 @@ export async function snapshot(adb, serial) {
 
 /* ------------------------------------------------------------------ principal ---- */
 
-function parseArgs(argv) {
-  const o = { teste: false, vezes: 3, perfil: "a13" };
+export function parseArgs(argv) {
+  const o = { teste: false, vezes: 3, perfil: "" };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--teste") o.teste = true;
     else if (argv[i] === "--vezes") o.vezes = Math.max(1, Math.min(100, Number.parseInt(argv[++i], 10) || 3));
     else if (argv[i] === "--perfil") o.perfil = String(argv[++i] || "");
     else throw new Error(`opção desconhecida: ${argv[i]}`);
   }
-  if (!/^[a-z0-9_-]{1,32}$/.test(o.perfil)) throw new Error("perfil inválido");
+  // T151: o coletor envia ao servidor -> --perfil obrigatório e validado (o padrão online_server não vale aqui)
+  o.perfil = resolverAparelho({ explicito: o.perfil, exigirExplicito: true });
   return o;
 }
 
@@ -161,6 +163,7 @@ function loadProfile(id) {
 async function main() {
   const opt = parseArgs(process.argv.slice(2));
   const prof = loadProfile(opt.perfil);
+  console.error(`[coletor] aparelho: ${prof.name} (perfil ${opt.perfil}), serial ${prof.serial}`);
   const adb = findAdb();
   if (!adb) { console.error("[coletor] adb não encontrado (defina ADB=caminho do adb.exe)"); process.exit(1); }
   const devices = await run(adb, ["devices"]);
@@ -181,7 +184,7 @@ async function main() {
   }
 
   if (!existsSync(KEY_FILE)) {
-    console.error(`[coletor] falta a chave restrita ${KEY_FILE}. Ela só é criada com o OK explícito do Ryan (T27).`);
+    console.error(`[coletor] falta a chave restrita ${KEY_FILE}. Ela só é criada com o OK explícito do dono (T27).`);
     console.error("[coletor] Para ver os dados sem enviar: node tools/server/adb-coletor.mjs --teste");
     process.exit(2);
   }

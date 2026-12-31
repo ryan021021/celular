@@ -1,0 +1,34 @@
+{
+  "id": "samsung_a15",
+  "name": "Samsung Galaxy A15 5G (exemplo)",
+  "brand": "Samsung",
+  "model": "SM-A156B",
+  "serial": null,
+  "status": "online_server",
+  "hardware": {
+    "cpu": "MediaTek Dimensity 6100+ (8 Cores)",
+    "architecture": "arm64-v8a (64-bit nativo)",
+    "ram_total": "4 GB",
+    "storage_free": ""
+  },
+  "network": {
+    "ip": "192.0.2.10",
+    "wifi_adb_port": 5555,
+    "ssh_port": 8022,
+    "ssh_user": "u0_aXXX",
+    "ssh_key": "~/.ssh/id_ed25519",
+    "ssh_hostkey_sha256": "SHA256:<preencher>"
+  },
+  "scrcpy_args": [
+    "--no-audio",
+    "--stay-awake"
+  ],
+  "notes": "Perfil de exemplo. Copie para profiles/<id>.json e troque serial (adb devices), IP, ssh_user (whoami no Termux) e host key (ssh-keyscan -p 8022 <ip> | ssh-keygen -lf -).",
+  "deploy": {
+    "remote": "ssh://u0_aXXX@192.0.2.10:8022/~/servidor/panel/server-box",
+    "branch": "celular",
+    "hook": "post-receive roda node --test e reinicia server-box e alertas; rollback se falhar",
+    "nota": "chave ~/.ssh/id_ed25519; push: git push <remote> <commit>:celular"
+  },
+  "reinicio": "Após reiniciar, o servidor só volta depois do 1º desbloqueio com PIN (armazenamento criptografado). Ver docs/DISASTER_RECOVERY.md."
+}

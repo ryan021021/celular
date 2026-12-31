@@ -6,15 +6,20 @@
 set -euo pipefail
 
 KEYDIR="$HOME/.servidor-a13"; KEY="$KEYDIR/backup.key"
+AGE_KEY="$KEYDIR/backup.age.key"; AGE_PUB="$KEYDIR/backup.age.pub"
 DEST="$(cd "$(dirname "$0")/../.." && pwd)/backups"
 CIFRA=(-aes-256-cbc -pbkdf2 -iter 200000 -salt)
 MANTER=7
 
 # OpenSSL do Windows nao entende /c/... depois de "file:": converte para C:/...
 win() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
-# aparelho: SERVER_DEVICE=<id do perfil> (padrao a13); usuario, IP e porta vem de profiles/<id>.json (T50)
+# aparelho: SERVER_DEVICE=<id do perfil>, OBRIGATORIO e validado (T151: o backup fala com o servidor; o padrao online_server nao vale aqui); usuario, IP e porta vem de profiles/<id>.json (T50)
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-DEVICE="${SERVER_DEVICE:-a13}"
+DEVICE=""
+if [ "${1:-}" != "--restaurar" ]; then
+  DEVICE="$(node "$(win "$ROOT/tools/lib/aparelho-padrao.mjs")" --exigir --perfil "${SERVER_DEVICE:-}")" || exit 1
+  echo "[aparelho] perfil $DEVICE"
+fi
 PERFIL="$ROOT/profiles/$DEVICE.json"
 perfil() { node -e 'const n=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).network||{};process.stdout.write(String(n[process.argv[2]]??""))' "$(win "$PERFIL")" "$1"; }
 if [ "${1:-}" != "--restaurar" ]; then
@@ -32,14 +37,35 @@ if [ "${1:-}" != "--restaurar" ]; then
   fi
   SSH=(ssh -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -i "$HOME/.ssh/id_ed25519" -p "${S_PORT:-8022}" "$S_USER@$S_IP")
 fi
-decifra() { openssl enc -d "${CIFRA[@]}" -pass "file:$(win "$KEY")" -in "$(win "$1")"; }
+cifra() {
+  if command -v age >/dev/null 2>&1 && [ -s "$AGE_PUB" ]; then
+    age -r "$(cat "$AGE_PUB")"
+  else
+    openssl enc "${CIFRA[@]}" -pass "file:$(win "$KEY")"
+  fi
+}
+decifra() {
+  local in="$1"
+  if command -v age >/dev/null 2>&1 && [ -f "$AGE_KEY" ]; then
+    age -d -i "$AGE_KEY" "$(win "$in")" 2>/dev/null || openssl enc -d "${CIFRA[@]}" -pass "file:$(win "$KEY")" -in "$(win "$in")"
+  else
+    openssl enc -d "${CIFRA[@]}" -pass "file:$(win "$KEY")" -in "$(win "$in")"
+  fi
+}
 
 if [ "${1:-}" = "--restaurar" ]; then
-  [ -f "$KEY" ] || { echo "sem chave em $KEY"; exit 1; }
-  mkdir -p "$3"; decifra "$2" | tar -xzf - -C "$3"; echo "restaurado em $3"; exit 0
+  [ -f "$AGE_KEY" ] || [ -f "$KEY" ] || { echo "sem chave em $AGE_KEY ou $KEY"; exit 1; }
+  mkdir -p "$3"; decifra "$2" | tar -xzf - -C "$(win "$3")"; echo "restaurado em $3"; exit 0
 fi
 
 mkdir -p "$KEYDIR" "$DEST"; chmod 700 "$KEYDIR"
+# T116: chave assimétrica age (fora do aparelho, só no PC)
+if command -v age-keygen >/dev/null 2>&1 && [ ! -f "$AGE_KEY" ]; then
+  age-keygen -o "$AGE_KEY" 2>/dev/null
+  chmod 600 "$AGE_KEY"
+  age-keygen -y "$AGE_KEY" > "$AGE_PUB" 2>/dev/null
+  echo "par de chaves age criado em $AGE_KEY (publica em $AGE_PUB)"
+fi
 [ -f "$KEY" ] || { openssl rand -base64 48 > "$KEY"; chmod 600 "$KEY"; echo "chave nova criada em $KEY (guarde uma copia fora do PC)"; }
 
 NOME="$DEVICE-$(date +%Y%m%d-%H%M%S).tar.gz.enc"
@@ -61,7 +87,7 @@ trap limpa EXIT
     -C $PREFIX etc/ssh/ssh_host_ed25519_key etc/ssh/ssh_host_ed25519_key.pub etc/ssh/ssh_host_rsa_key etc/ssh/ssh_host_rsa_key.pub \
        etc/ssh/ssh_host_ecdsa_key etc/ssh/ssh_host_ecdsa_key.pub var/service/server-box var/service/alertas \
        var/service/agentops var/service/sftp var/service/egress
-  rm -rf $I' | openssl enc "${CIFRA[@]}" -pass "file:$(win "$KEY")" -out "$(win "$PARCIAL")"
+  rm -rf $I' | cifra > "$(win "$PARCIAL")"
 
 # Prova de restauracao (no parcial): decifra numa pasta temporaria e checa os arquivos essenciais
 TMP=$(mktemp -d)

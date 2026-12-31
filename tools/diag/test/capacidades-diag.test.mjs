@@ -68,10 +68,26 @@ test("token nunca vai ao argv do ssh: script (com capacidades) vai pelo stdin e 
   assert.ok(!SCRIPT_DIAG.includes(TOKEN_TESTE) && !SCRIPT_CAPACIDADES.includes(TOKEN_TESTE));
 });
 
-test("relatório e texto não contêm o token nem 'Bearer'", async () => {
-  const sujo = async () => ({ ok: true, saida: saidaSsh });
+test("relatório e texto não contêm o token nem 'Bearer', mesmo com o token numa linha solta da saída do SSH", async () => {
+  // se o diag passasse a ecoar linhas cruas da saída (ex.: no motivo), este teste morre
+  const sujo = async () => ({ ok: true, saida: `${saidaSsh}\nLIXO ${TOKEN_TESTE} Bearer ${TOKEN_TESTE}` });
   const rel = await diagnosticar({ perfil, fetchFn: fetchOk([]), sshFn: sujo, agora });
   const tudo = JSON.stringify(rel) + formatarTexto(rel);
   assert.ok(!tudo.includes(TOKEN_TESTE));
   assert.doesNotMatch(tudo, /Bearer/);
+});
+
+test("saída do SSH cortada no limite vira aviso no relatório (o corte não some em silêncio)", async () => {
+  const cortado = async () => ({ ok: true, saida: saidaSsh, cortada: true });
+  const rel = await diagnosticar({ perfil, fetchFn: fetchOk([]), sshFn: cortado, agora });
+  const corte = rel.itens.find(i => i.id === "saida_ssh");
+  assert.ok(corte, "item saida_ssh existe quando a saída foi cortada");
+  assert.equal(corte.estado, "aviso");
+  assert.match(corte.motivo, /64 KB/);
+  assert.equal(rel.codigo, 1);
+});
+
+test("saída sem corte não cria o item saida_ssh", async () => {
+  const rel = await diagnosticar({ perfil, fetchFn: fetchOk([]), sshFn: sshFalso, agora });
+  assert.equal(rel.itens.find(i => i.id === "saida_ssh"), undefined);
 });

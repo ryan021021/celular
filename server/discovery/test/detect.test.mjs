@@ -70,7 +70,7 @@ test('comparar com profiles/a15.json: arquitetura e RAM física batem', () => {
 test('SSH: executor injetado, sem StrictHostKeyChecking=no e com perfil incompleto recusado', async () => {
   let args = null;
   const exec = async (cmd, a, entrada) => { args = a; assert.match(entrada, /uname -m/); return { ok: true, saida: fixture('termux-a15.txt') }; };
-  const rel = await coletarSsh({ id: 'a15', network: { ip: '192.168.1.164', ssh_port: 8022, ssh_user: 'u0_a304', ssh_key: '~/.ssh/id_ed25519' } }, { executor: exec });
+  const rel = await coletarSsh({ id: 'a15', network: { ip: '192.168.50.164', ssh_port: 8022, ssh_user: 'u0_a123', ssh_key: '~/.ssh/id_ed25519' } }, { executor: exec });
   assert.ok(args.includes('StrictHostKeyChecking=accept-new'));
   assert.ok(!args.join(' ').includes('StrictHostKeyChecking=no'));
   assert.equal(porId(rel.capacidades, 'memory.ram_physical_mb').value, 3716);
@@ -83,7 +83,7 @@ test('lista de serviços runit separa por espaço (não por letra)', () => {
 });
 
 test('uid ausente ou inválido não vira privilégio false', () => {
-  const saida = fixture('termux-a15.txt').replace('@uid=10304', '@uid=');
+  const saida = fixture('termux-a15.txt').replace('@uid=10999', '@uid=');
   const caps = montarCapacidades({ saida, plataforma: 'android' });
   assert.equal(porId(caps, 'privilege.root').value, UNKNOWN);
   assert.equal(porId(caps, 'privilege.root').status, 'unknown');
@@ -179,7 +179,7 @@ test('CLI com um snapshot salvo em arquivo: arquitetura diferente sai com códig
 
 test('aparelho sem resposta por SSH: erro claro, sem relatório vazio', async () => {
   const exec = async () => ({ ok: false, erro: 'saída 255' });
-  await assert.rejects(coletarSsh({ id: 'a15', network: { ip: '192.168.1.164', ssh_port: 8022, ssh_user: 'u0_a304', ssh_key: '~/.ssh/id_ed25519' } }, { executor: exec }), /não respondeu/);
+  await assert.rejects(coletarSsh({ id: 'a15', network: { ip: '192.168.50.164', ssh_port: 8022, ssh_user: 'u0_a123', ssh_key: '~/.ssh/id_ed25519' } }, { executor: exec }), /não respondeu/);
 });
 
 test('compararPerfil: detecta RAM fora do perfil e acusa falha (mata M15)', () => {

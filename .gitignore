@@ -1,4 +1,4 @@
-# Projeto celular — git local (D13). Segredos NUNCA ficam no projeto: tokens e chaves vivem no A13 (~/servidor) e no PC (~/.servidor-a13, ~/.ssh).
+# Segredo nunca fica no projeto: tokens e chaves vivem no celular (~/servidor) e no PC (~/.ssh).
 
 # Binários e capturas grandes
 assets/apk/
@@ -29,9 +29,26 @@ tools/debug/snapshots_a13/
 node_modules/
 desktop.ini
 
-# Relatórios gerados sem dono/revisão (T46: afirmações erradas; correções em docs/qa/)
+# Certificados, chaves e senhas
+.env
+.env.*
+!.env.example
+id_ed25519*
+id_rsa*
+*.key
+*.pem
+*.crt
+servidor/tls/
+**/tls/
+
+# Relatórios gerados
 reports/
 
 # estado do plugin ECC (fica no projeto, fora do git); ** pega cópia criada por hook rodando em subpasta
 .claude/ecc-data/
 **/.claude/ecc-data/
+
+# Perfis criados por você
+profiles/*.json
+!profiles/_template.json
+!profiles/schema.json

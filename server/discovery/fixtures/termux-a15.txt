@@ -3,13 +3,13 @@
 @uname_r=5.10.209-android14
 @abi=arm64-v8a
 @prefix=/data/data/com.termux/files/usr
-@uid=10304
+@uid=10999
 @node=v26.4.0
 @cores=8
 @home_df=/dev/block/dm-50 107639472 36850812 70788660 35% /data
 @servicos=agentops alertas egress server-box sftp sshd crond
 @bateria=72
-@ips=wlan0=192.168.1.164/24
+@ips=wlan0=192.168.50.164/24
 @inicio_meminfo
 MemTotal:        3805184 kB
 MemAvailable:    1523400 kB

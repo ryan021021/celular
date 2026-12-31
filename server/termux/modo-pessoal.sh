@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/sh
-# T113: modo pessoal do A15 (celular principal do Ryan). Regras 3 e 5 do docs/PLANO_SERVIDOR_2026.md.
+# T113: modo pessoal do A15 (celular principal do dono). Regras 3 e 5 do docs/PLANO_SERVIDOR_2026.md.
 #   modo-pessoal.sh orcamento           exit 0 = trabalho pesado liberado; exit 1 = só atender (mostra os motivos)
 #   modo-pessoal.sh parar [--apply]     derruba os serviços do projeto e tira o servidor do boot e do cron
 #   modo-pessoal.sh retomar [--apply]   desfaz o parar
 # parar/retomar SIMULAM por padrão: só com --apply mudam algo. Nada é apagado (o boot.sh é renomeado).
-# O sshd e o crond não são tocados: o acesso do Ryan continua. Só leitura da bateria e da rede.
+# O sshd e o crond não são tocados: o acesso do dono continua. Só leitura da bateria e da rede.
 SVDIR="${SVDIR:-$PREFIX/var/service}"
 DIR="$HOME/servidor"
 BOOT="$HOME/.termux/boot/boot.sh"

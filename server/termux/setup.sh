@@ -10,8 +10,8 @@ pkg update -y && pkg upgrade -y || {
   exit 1
 }
 
-# Node: o pacote "nodejs" (26.x) é o que roda e foi testado em produção; "nodejs-lts" conflita com ele (achado Q8 da QA)
-for p in openssh termux-services termux-api cronie nodejs nano curl git rclone; do
+# Node: o pacote "nodejs" (26.x) é o que roda e foi testado em produção; "nodejs-lts" conflita com ele (achado Q8 da QA); "openssl-tool" traz o openssl do proxy TLS (T115, achado T148)
+for p in openssh termux-services termux-api cronie nodejs nano curl git rclone openssl-tool; do
   pkg install -y "$p" || {
     echo "ERRO: não consegui instalar o pacote '$p'. Confira a internet e os espelhos e rode setup.sh de novo: o que já foi feito não se repete." >&2
     exit 1
@@ -29,7 +29,7 @@ pgrep -x sshd >/dev/null || sshd
 # Painel como servico runit (religa na hora se cair)
 HERE="$(cd "$(dirname "$0")" && pwd)"
 pkill -f "node $HOME/servidor/panel/server-box/server.js" 2>/dev/null || true  # set -e: sem processo antigo (aparelho novo) o pkill sai 1
-for s in server-box alertas agentops sftp egress; do
+for s in server-box alertas agentops sftp egress proxy; do
   # copia por cima, sem rm: apagar o diretório faria o runsv perder o supervise/ de um serviço que já roda
   mkdir -p "$SVDIR/$s"
   cp -r "$HERE/sv/$s/." "$SVDIR/$s/"

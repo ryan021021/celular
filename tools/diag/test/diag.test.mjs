@@ -4,7 +4,7 @@ import { diagnosticar, interpretarSaidaSsh, formatarTexto, formatarMB, SCRIPT_DI
 
 // Rodar com: node --test tools/diag/test/diag.test.mjs  (respostas falsas: nada é consultado de verdade)
 const AGORA = 1_800_000_000_000;
-const perfil = { id: "a15", network: { ip: "192.168.1.164", ssh_port: 8022, ssh_user: "u0_a304", ssh_key: "~/.ssh/id_ed25519" } };
+const perfil = { id: "a15", network: { ip: "192.168.50.164", ssh_port: 8022, ssh_user: "u0_a123", ssh_key: "~/.ssh/id_ed25519" } };
 
 // Painel falso: status por caminho; "ERRO" simula sem resposta (fetch lança)
 const painel = (mapa = {}) => async url => {
@@ -24,6 +24,8 @@ const SAIDA_OK = (over = {}) => [
     : over.bateria === "ERRO" ? "BATERIA_TERMUX_ERRO"
     : `BATERIA_TERMUX {"percentage": ${over.bateria}, "status": "DISCHARGING"}`,
   over.backup === undefined ? `BACKUP {"at": ${AGORA - 3 * 3600_000}, "file": "a15-x.tar.gz.enc", "files": 3}` : over.backup === null ? "BACKUP " : `BACKUP ${over.backup}`,
+  // capabilities do painel no aparelho (T75): sem resposta é aviso, então a saída boa traz o 200
+  over.caps === undefined ? 'CAPS_HTTP 200\nCAPS_JSON {"capabilities":[{"status":"available"}]}' : over.caps,
 ].join("\n");
 
 const ssh = (saida, erro = null) => async () => (erro ? { ok: false, erro } : { ok: true, saida });
@@ -78,7 +80,7 @@ test("painel sem resposta é falha, sem inventar valor", async () => {
 });
 
 test("ready e capabilities ausentes (404) ficam unknown com motivo e não mudam o código", async () => {
-  const rel = await diagnosticar({ perfil, fetchFn: painel({ "/ready": 404, "/api/v1/capabilities": 404 }), sshFn: ssh(SAIDA_OK()), agora: () => AGORA });
+  const rel = await diagnosticar({ perfil, fetchFn: painel({ "/ready": 404 }), sshFn: ssh(SAIDA_OK({ caps: "CAPS_HTTP 404\nCAPS_JSON " })), agora: () => AGORA });
   assert.equal(porId(rel, "ready").estado, "unknown");
   assert.match(porId(rel, "ready").motivo, /endpoint ausente/);
   assert.equal(porId(rel, "capabilities").estado, "unknown");
@@ -171,7 +173,7 @@ test("saída em texto mostra cada item com fonte e o resultado final", async () 
   const rel = await diagnosticar({ perfil, fetchFn: painel({ "/ready": 404 }), sshFn: ssh(SAIDA_OK()), agora: () => AGORA });
   const texto = formatarTexto(rel);
   assert.match(texto, /\[OK\] health: 200/);
-  assert.match(texto, /fonte: HTTP GET http:\/\/192\.168\.1\.164:8080\/health/);
+  assert.match(texto, /fonte: HTTP GET http:\/\/192.168.50.164:8080\/health/);
   assert.match(texto, /\[N\/D\] ready: —/);
   assert.match(texto, /Resultado: ok \(código 0\)/);
 });

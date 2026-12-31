@@ -92,6 +92,7 @@ export function claudeLocal({ ccDir = join(HOME, "opt", "claude-code", "current"
       const env = {
         HOME, PATH: process.env.PATH, LANG: "C.UTF-8", TMPDIR: process.env.TMPDIR || join(HOME, "..", "usr", "tmp"),
         USE_BUILTIN_RIPGREP: "0", DISABLE_AUTOUPDATER: "1", SHELL: process.env.SHELL || "/data/data/com.termux/files/usr/bin/bash",
+        LD_PRELOAD: "",
         // musl não acha DNS no Android: sai pelo proxy local (só domínios da Anthropic)
         HTTPS_PROXY: "http://127.0.0.1:8091", HTTP_PROXY: "http://127.0.0.1:8091", NO_PROXY: "127.0.0.1,localhost",
       };

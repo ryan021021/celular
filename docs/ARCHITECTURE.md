@@ -1,14 +1,16 @@
-# Arquitetura do servidor A13
+# Arquitetura do servidor
+
+> Vale para qualquer aparelho com perfil em `profiles/<id>.json`. `<ip>`, `<usuario>` e o remoto de deploy vêm do perfil (`network.ip`, `network.ssh_user`, `deploy.remote`). O servidor padrão é o perfil com `status: online_server` (hoje o A15; o A13 morreu em 02/12 e ficou como perfil aposentado).
 
 Mapa do sistema **como ele está**, medido no aparelho em 2026-10-19 entre 00:28 e 00:55 (hora local, WEST).
 O que ainda não foi para produção está marcado **(branch)**. Detalhes que já têm documento próprio ficam nele:
 [OPERATIONS](OPERATIONS.md) (comandos), [SECURITY_MODEL](SECURITY_MODEL.md) (segredos e superfícies),
-[AGENT_RUNTIME_MATRIX](AGENT_RUNTIME_MATRIX.md) (Claude Code e Hermes), [NETWORK_DNS_FILES](NETWORK_DNS_FILES.md) (SFTP, DNS, acesso remoto).
+[NETWORK_DNS_FILES](NETWORK_DNS_FILES.md) (SFTP, DNS, acesso remoto).
 
 ## 1. O aparelho (fatos medidos)
 | Item | Valor | Como foi medido |
 |---|---|---|
-| Modelo | Samsung SM-A135M, Android 14 | `getprop` |
+| Modelo | Samsung SM-A135M, Android 14 (medidas desta tabela: A13, 19/10; o A15 está em `profiles/a15.json`) | `getprop` |
 | CPU | Exynos 850, 8 núcleos; kernel 64 bits, **userspace 32 bits** (`armv8l`) | `uname -m`, `/proc/cpuinfo` |
 | RAM física | 3,62 GiB (`MemTotal` 3.886.809.088 B) | `/proc/meminfo` |
 | Swap | 4 GiB: é o "RAM Plus" do Android, **não é RAM** | `/proc/meminfo SwapTotal` |
@@ -26,12 +28,12 @@ então não serve como % de CPU nem como gatilho de alerta.
 ```mermaid
 flowchart LR
   subgraph PC["PC Windows (LAN)"]
-    deploy["tools/server/deploy.ps1<br/>git push a13 celular"]
+    deploy["tools/server/deploy.ps1<br/>git push <remoto do perfil> celular"]
     backup["tools/server/backup.sh<br/>backup cifrado + restauração"]
     worker["tools/worker/worker.mjs<br/>Claude Code / Hermes"]
     browser["Navegador"]
   end
-  subgraph A13["A13 · Termux · usuário u0_a271"]
+  subgraph SRV["Servidor · Termux · usuário <usuario>"]
     boot["Termux:Boot → boot.sh<br/>wake-lock + runsvdir"]
     runit["runit (runsvdir)"]
     sshd["sshd :8022"]
@@ -57,7 +59,7 @@ flowchart LR
   cc --> egress --> anth
   worker -->|token de worker: heartbeat/claim/result| agentops
   deploy -->|ssh :8022| hook --> panel
-  backup -->|ssh :8022| A13
+  backup -->|ssh :8022| SRV
   browser -->|token / cookie| panel
 ```
 
@@ -91,8 +93,8 @@ Rotas e formatos da `/api/v1`: ver os testes `test/console.test.mjs` e `test/hos
 ## 4. Fronteiras de confiança
 ```
 Internet ──(roteador: sem redirecionamento de porta IPv4; filtro de IPv6 de entrada NÃO VERIFICADO)──► LAN de casa
-LAN ──► A13 :8022 (só chave) · :8080 (token) · :8090 (tokens admin/worker) · :8023 (chave própria)
-A13, usuário u0_a271 ──► TODOS os serviços e agentes rodam com o MESMO usuário Linux
+LAN ──► servidor :8022 (só chave) · :8080 (token) · :8090 (tokens admin/worker) · :8023 (chave própria)
+Servidor, usuário <usuario> ──► TODOS os serviços e agentes rodam com o MESMO usuário Linux
 Android (SELinux) ──► bloqueia /proc, /sys/class/thermal e portas < 1024 para o Termux
 ```
 - **Mesmo usuário para tudo:** sem root não existe outro usuário, namespace nem chroot. Os tokens em `~/servidor` (permissão 600) ficam legíveis por qualquer processo do Termux. O que separa o Claude Code local desses arquivos são as regras de negação do próprio Claude Code (isolamento lógico). Com o login feito, a outra sessão registrou no LOG que a leitura do arquivo de tokens dos workers foi negada; por isso o adaptador roda com `--permission-mode dontAsk`. Ver [SECURITY_MODEL](SECURITY_MODEL.md).
@@ -105,9 +107,9 @@ Android (SELinux) ──► bloqueia /proc, /sys/class/thermal e portas < 1024 p
 | Boot do aparelho | Termux:Boot → `boot.sh` → wake-lock → runsvdir → serviços | servidor completo em **73 s** (reboot de 19/10, 00:08) |
 | Processo cai | runit religa | ~1 s (painel com `kill -9`) |
 | Painel responde mas trava | watchdog (cron 5 min) chama `/health` e reinicia | até 5 min |
-| Deploy | `git push a13 celular` → testes → restart → `/health` em 15 s → senão `git reset` + restart | push quebrado voltou sozinho em 7 s |
+| Deploy | `git push <remoto do perfil> celular` → testes → restart → `/health` em 15 s → senão `git reset` + restart | push quebrado voltou sozinho em 7 s |
 | Painel fora | `alertas` acusa depois de 2 falhas seguidas → ntfy | CRÍTICO em +100 s, Recuperado em +60 s |
-| AgentOps reinicia | tarefa local em andamento volta para a fila (ou vai para `failed` se o perfil não é idempotente); tarefa remota com lease válido continua com o worker | testes do agentops (15/15 no A13) |
+| AgentOps reinicia | tarefa local em andamento volta para a fila (ou vai para `failed` se o perfil não é idempotente); tarefa remota com lease válido continua com o worker | testes do agentops (15/15 no servidor) |
 | Worker do PC some | lease vence → tarefa volta para a fila com backoff; agente aparece `degraded` | testes do agentops |
 | Sem internet | nada é avisado (ntfy depende dela) | **risco aberto** |
 | Disco cheio | AgentOps responde 500 (antes era 400); svlogd para de escrever | simulado só no PC |
@@ -123,7 +125,7 @@ worker do PC ─► agentops :8090 (token de worker)
 deploy ─► sshd :8022 ─► post-receive ─► testes do painel ─► runit
 backup.sh (PC) ─► sshd :8022
 ```
-Fonte única de cada estado: serviços = runit (`supervise/status`); tarefas = `agentops-data/state.json`; métricas = leitura na hora (o histórico em memória é só cópia); deploy = `deploy.log` + git do A13.
+Fonte única de cada estado: serviços = runit (`supervise/status`); tarefas = `agentops-data/state.json`; métricas = leitura na hora (o histórico em memória é só cópia); deploy = `deploy.log` + git do servidor.
 
 ## 7. Riscos abertos (em ordem)
 1. Serviço novo que escute sem endereço explícito volta a aparecer no IPv6 global (o roteador não foi verificado). Conferir com o teste da §4.

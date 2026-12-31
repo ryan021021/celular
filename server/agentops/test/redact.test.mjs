@@ -15,7 +15,7 @@ const SEGREDOS = [
   ["Bearer no cabeçalho", "Authorization: Bearer abcdef1234567890ABCDEF", "abcdef1234567890ABCDEF"],
   ["token=valor", "chamada com token=zz9Plural8Qw2Xy falhou", "zz9Plural8Qw2Xy"],
   ["password: valor", 'config password: "hunter2-super" ok', "hunter2-super"],
-  ["senha em URL", "clone https://ryan:SenhaMuitoForte99@git.exemplo.com/repo.git", "SenhaMuitoForte99"],
+  ["senha em URL", "clone https://usuario:SenhaMuitoForte99@git.exemplo.com/repo.git", "SenhaMuitoForte99"],
   ["token em query string", "GET https://host.exemplo.com/x?access_token=tok123456789abc&v=1", "tok123456789abc"],
   ["chave privada PEM", `${PEM("BEGIN")}\nMIIEpAIBAAKCAQEA0abc\n${PEM("END")}`, "MIIEpAIBAAKCAQEA0abc"],
   ["token GitHub", `push com ${GH}`, GH],
@@ -37,7 +37,7 @@ test("texto normal fica intacto (sem falso positivo)", () => {
 
 test("o nome da chave e a URL continuam legíveis; só o valor some", () => {
   assert.equal(redact("password: hunter2-super"), "password: [segredo]");
-  assert.equal(redact("https://ryan:SenhaMuitoForte99@git.exemplo.com/r"), "https://ryan:[segredo]@git.exemplo.com/r");
+  assert.equal(redact("https://usuario:SenhaMuitoForte99@git.exemplo.com/r"), "https://usuario:[segredo]@git.exemplo.com/r");
 });
 
 test("segredos literais (tokens da config) são trocados mesmo sem formato conhecido", () => {

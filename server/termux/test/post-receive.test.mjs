@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 
 // T84 (auditoria A1): o teste RODA o hook de deploy de verdade (com `sh`), num repositório temporário.
 // Só ficam falsos os comandos que mexem no aparelho: `sv`, `curl` (/health), `node` (testes do painel), `sleep`;
-// o `git` é o de verdade, embrulhado para poder falhar o `reset` de um commit específico. Nada toca no celular nem no HOME do Ryan.
+// o `git` é o de verdade, embrulhado para poder falhar o `reset` de um commit específico. Nada toca no celular nem no HOME do dono.
 // Rodar com: node --test server/termux/test/post-receive.test.mjs
 // Prova por mutação: HOOK_ALVO=<cópia quebrada do hook> roda este mesmo teste contra a cópia.
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -56,6 +56,7 @@ case " $* " in *" reset "*) if [ -n "$FALHA_RESET_EM" ] && [ "$ult" = "$FALHA_RE
 exec "$GIT_REAL" "$@"`);
   // sv: `restart server-box` leva o "processo no ar" para o commit que a arvore tem agora; com SV_FALHA=1 o restart falha e o processo (velho) continua no ar
   falso("sv", `echo "sv $*" >> "$CHAMADAS"
+[ "$*" = "restart alertas" ] && [ "$SV_FALHA_ALERTAS" = 1 ] && { echo "sv falso: alertas travou" >&2; exit 1; }
 case "$*" in "restart server-box") if [ "$SV_FALHA" = 1 ]; then echo "sv falso: timeout" >&2; exit 1; fi; "$GIT_REAL" -C "$REPO" rev-parse HEAD > "$PROCESSO" ;; esac`);
   falso("sleep", "exit 0");
   falso("node", `echo "node $*" >> "$CHAMADAS"; echo "# testes falsos"; [ "$TESTES_OK" = 1 ]`);
@@ -68,9 +69,9 @@ if [ -n "$COMMIT_FIXO" ]; then printf '{"ok":true,"service":"server-box","commit
 elif [ "$no_ar" = "$SEM_COMMIT_EM" ]; then echo '{"ok":true,"service":"server-box"}'; else printf '{"ok":true,"service":"server-box","commit":"%.12s"}
 ' "$no_ar"; fi`);
 
-  const rodar = ({ ref = "refs/heads/celular", old = velho, nova = novo, testesOk = true, saudeEm = novo, falhaResetEm = "", svFalha = false, semCommitEm = "", commitFixo = "" } = {}) => {
+  const rodar = ({ ref = "refs/heads/celular", old = velho, nova = novo, testesOk = true, saudeEm = novo, falhaResetEm = "", svFalha = false, svFalhaAlertas = false, semCommitEm = "", commitFixo = "" } = {}) => {
     const env = { ...process.env, HOME: fw(home), PREFIX: fw(prefix), REPO: fw(repo), CHAMADAS: fw(chamadas), GIT_REAL,
-      TESTES_OK: testesOk ? "1" : "0", SAUDE_EM: saudeEm, FALHA_RESET_EM: falhaResetEm, SV_FALHA: svFalha ? "1" : "0", SEM_COMMIT_EM: semCommitEm, COMMIT_FIXO: commitFixo, PROCESSO: fw(processo), PATH: `${fw(bin)}:${process.env.PATH}` };
+      TESTES_OK: testesOk ? "1" : "0", SAUDE_EM: saudeEm, FALHA_RESET_EM: falhaResetEm, SV_FALHA: svFalha ? "1" : "0", SV_FALHA_ALERTAS: svFalhaAlertas ? "1" : "0", SEM_COMMIT_EM: semCommitEm, COMMIT_FIXO: commitFixo, PROCESSO: fw(processo), PATH: `${fw(bin)}:${process.env.PATH}` };
     delete env.GIT_DIR;
     return spawnSync("sh", [fw(HOOK)], { input: `${old} ${nova} ${ref}\n`, env, encoding: "utf8", timeout: 150000, windowsHide: true });
   };
@@ -241,6 +242,7 @@ function montarDeploy() {
   mkdirSync(join(home, "servidor", "panel", "server-box", "test"), { recursive: true });
   writeFileSync(join(home, "servidor", "panel", "server-box", "test", "a.test.mjs"), "// falso\n");
   writeFileSync(join(proj, "tools", "server", "deploy.ps1"), readFileSync(ps1));
+  writeFileSync(join(proj, "tools", "common.ps1"), readFileSync(join(aqui, "..", "..", "..", "tools", "common.ps1"))); // T151: o deploy valida o -Device pela regra do common.ps1
   writeFileSync(join(proj, "profiles", "a13.json"), JSON.stringify({ id: "a13", network: { ip: "10.0.0.9", ssh_port: 8022, ssh_user: "u0_teste", ssh_key: "~/.ssh/id_ed25519" } }));
   const cmdArq = join(raiz, "comando-remoto.sh");
   // ssh falso: guarda o comando remoto (último argumento) e roda com sh; o exit do sh é o exit do ssh
@@ -271,4 +273,37 @@ test("deploy.ps1 -Step Test: testes passando fecham com [PRONTO] e mostram o res
   assert.match(saida, /testes falsos: 1 falhou/);
   assert.match(saida, /\[PRONTO\] Test concluido/, saida);
   assert.equal(r.status, 0, saida);
+});
+
+// T131 (achados da T122)
+test("T131: primeiro deploy com testes reprovados deixa linha FALHOU no deploy.log (antes saía sem registro)", t => {
+  const m = montar(); t.after(m.limpar);
+  const r = m.rodar({ old: ZEROS, testesOk: false });
+  assert.equal(r.status, 1);
+  assert.match(m.log(), /-> [0-9a-f]+ FALHOU \(testes falharam no primeiro deploy/);
+  assert.ok(!/ROLLBACK/.test(m.log()), "o primeiro deploy não tem para onde voltar");
+});
+
+test("T131: sv restart alertas que falha aparece na saída e no deploy.log, e o deploy do painel continua ok", t => {
+  const m = montar(); t.after(m.limpar);
+  const r = m.rodar({ svFalhaAlertas: true });
+  assert.equal(r.status, 0, `${r.stdout}
+${r.stderr}`);
+  assert.match(r.stdout, /sv restart alertas falhou/);
+  assert.match(m.log(), /-> [0-9a-f]+ ok \(aviso: alertas nao reiniciou\)\n$/);
+  assert.equal(m.processo(), m.novo, "o painel não subiu o commit novo");
+});
+
+test("T131: com o restart do alertas funcionando, o log segue só com ok (sem aviso falso)", t => {
+  const m = montar(); t.after(m.limpar);
+  m.rodar();
+  assert.ok(!/aviso/.test(m.log()));
+});
+
+test("T131: alertas falhou e o painel também reprovou: o rollback registra o aviso do alertas", t => {
+  const m = montar(); t.after(m.limpar);
+  const r = m.rodar({ svFalhaAlertas: true, testesOk: false, saudeEm: m.velho });
+  assert.equal(r.status, 1, `${r.stdout}
+${r.stderr}`);
+  assert.match(m.log(), /ROLLBACK \(testes falharam[^\n]*\) \(aviso: alertas nao reiniciou\)\n$/);
 });

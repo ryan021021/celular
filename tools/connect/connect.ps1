@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Device = "a13",
+    [string]$Device = "",
     [ValidateSet("SSH", "Mirror", "Status", "WifiADB", "Menu")]
     [string]$Mode = "Menu"
 )
@@ -8,6 +8,10 @@ param(
 # Caminhos base
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $projectRoot = Split-Path -Parent (Split-Path -Parent $scriptDir)
+# Sem -Device: o unico perfil com status online_server (T151); senao, erro com a lista de perfis.
+. (Join-Path $projectRoot "tools\common.ps1")
+$deviceExplicito = -not [string]::IsNullOrWhiteSpace($Device)
+try { $Device = Resolve-DeviceId $Device } catch { Write-Host "[ERRO] $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
 $profilePath = Join-Path $projectRoot "profiles\$Device.json"
 
 if (-not (Test-Path $profilePath)) {
@@ -139,6 +143,11 @@ function Show-Status {
 }
 
 function Enable-WifiAdb {
+    # O tcpip muda o adbd do aparelho (porta aberta na LAN ate reiniciar): so com o aparelho nomeado (T151).
+    if (-not $deviceExplicito) {
+        Write-Host "[ERRO] ADB Wi-Fi muda o aparelho: rode com -Device <id> (o padrao automatico so serve para conectar e espelhar)." -ForegroundColor Red
+        return $false
+    }
     Write-Host "[*] Ativando ADB sobre TCP/IP (Porta $($profile.network.wifi_adb_port))..." -ForegroundColor Yellow
     Resolve-AparelhoIp
     & $adb -s $profile.serial tcpip $profile.network.wifi_adb_port
@@ -153,7 +162,7 @@ switch ($Mode) {
     "SSH"     { Connect-SSH }
     "Mirror"  { Start-Mirror }
     "Status"  { Show-Status }
-    "WifiADB" { Enable-WifiAdb }
+    "WifiADB" { if ((Enable-WifiAdb) -eq $false) { exit 1 } }
     "Menu"    {
         while ($true) {
             Show-Header
@@ -169,7 +178,7 @@ switch ($Mode) {
                 "1" { Connect-SSH }
                 "2" { Start-Mirror }
                 "3" { Show-Status }
-                "4" { Enable-WifiAdb }
+                "4" { $null = Enable-WifiAdb; Start-Sleep -Seconds 2 }
                 "0" { exit 0 }
                 default { Write-Host "Opcao invalida!" -ForegroundColor Red; Start-Sleep -Seconds 1 }
             }

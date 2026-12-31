@@ -5,7 +5,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const MODELOS = ["haiku", "sonnet", "opus"];
+// inherit: valor válido do Claude Code (herda o modelo da sessão); não é comparado com o quadro
+const MODELOS = ["haiku", "sonnet", "opus", "inherit"];
 // só leem: nunca podem ter Edit/Write em `tools`
 const SO_LEITURA = ["code-explorer", "code-reviewer", "security-reviewer", "silent-failure-hunter", "verificador"];
 // os que revisam o trabalho dos outros também carregam a trava explícita
@@ -67,7 +68,7 @@ function errosDoAgente(nome, texto, modelosQuadro = new Map()) {
   const delega = ferramentas.filter((t) => DELEGACAO.includes(t));
   if (delega.length) erros.push(`${delega.join("/")} em tools: subagente não delega (nada de delegação em cadeia)`);
   const esperado = modelosQuadro.get(nome);
-  if (esperado && MODELOS.includes(fm.model?.toLowerCase()) && fm.model.toLowerCase() !== esperado) erros.push(`model '${fm.model}' difere do quadro docs/AGENTES.md ('${esperado}')`);
+  if (esperado && fm.model?.toLowerCase() !== "inherit" && MODELOS.includes(fm.model?.toLowerCase()) && fm.model.toLowerCase() !== esperado) erros.push(`model '${fm.model}' difere do quadro docs/AGENTES.md ('${esperado}')`);
   if (SO_LEITURA.includes(nome)) {
     const tem = lista(fm.tools).filter((t) => ESCRITA.includes(t));
     if (tem.length) erros.push(`agente de leitura não pode ter ${tem.join("/")} em tools`);

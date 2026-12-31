@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, copyFileSync, existsSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { join, dirname, delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { comShDoGit } from "../../../tools/lib/sh-do-git.mjs";
 
 // T66 (P0 R1): backup.sh + restauração com um backup do A15, SEM tocar no aparelho.
 // O `ssh` é falso: em vez de entrar no celular, devolve o tar de uma pasta que imita o A15.
@@ -13,7 +14,8 @@ import { spawnSync } from "node:child_process";
 const aqui = dirname(fileURLToPath(import.meta.url));
 const BACKUP_SH = process.env.BACKUP_ALVO || join(aqui, "..", "backup.sh"); // BACKUP_ALVO: cópia quebrada do script, para a prova por mutação
 const fw = p => p.replace(/\\/g, "/");
-const ferramentas = spawnSync("bash", ["-c", "command -v openssl git tar sha256sum cygpath >/dev/null 2>&1 || command -v openssl git tar sha256sum >/dev/null 2>&1"], { windowsHide: true });
+const baseEnv = comShDoGit(process.env);
+const ferramentas = spawnSync("bash", ["-c", "command -v openssl git tar sha256sum cygpath >/dev/null 2>&1 || command -v openssl git tar sha256sum >/dev/null 2>&1"], { env: baseEnv, windowsHide: true });
 const SEM_FERRAMENTAS = ferramentas.status !== 0 && "bash/openssl/git/tar/sha256sum não encontrados";
 
 // Arquivos que o backup.sh exige na prova de restauração (menos o bundle git, criado à parte)
@@ -40,6 +42,9 @@ function montar({ sem = [], achador = null } = {}) {
   mkdirSync(join(projeto, "profiles"));
   mkdirSync(home); mkdirSync(bin);
   copyFileSync(BACKUP_SH, join(projeto, "tools", "server", "backup.sh"));
+  // T151: o backup valida o SERVER_DEVICE pela regra única (tools/lib/aparelho-padrao.mjs)
+  mkdirSync(join(projeto, "tools", "lib"), { recursive: true });
+  copyFileSync(join(aqui, "..", "..", "lib", "aparelho-padrao.mjs"), join(projeto, "tools", "lib", "aparelho-padrao.mjs"));
   // T82: achador falso no lugar do real (que varreria a rede): imprime o IP "atual" do A15 quando recebe --perfil a15
   if (achador) {
     mkdirSync(join(projeto, "tools", "lib"), { recursive: true });
@@ -88,8 +93,8 @@ if (cmd.includes("tar -czf")) {
 `);
   writeFileSync(join(bin, "ssh"), `#!/bin/sh\nexec node "$FAKE_SSH_JS" "$@"\n`, { mode: 0o755 });
 
-  const env = { ...process.env, HOME: fw(home), SERVER_DEVICE: "a15", APARELHO: fw(aparelho), REGISTRO: fw(registro), ARGS_SSH: fw(argsSsh), TAR_PEDIDO: fw(pedidos),
-    FAKE_SSH_JS: fw(join(bin, "ssh-falso.mjs")), PATH: `${fw(bin)}:${process.env.PATH}` };
+  const env = { ...baseEnv, HOME: fw(home), SERVER_DEVICE: "a15", APARELHO: fw(aparelho), REGISTRO: fw(registro), ARGS_SSH: fw(argsSsh), TAR_PEDIDO: fw(pedidos),
+    FAKE_SSH_JS: fw(join(bin, "ssh-falso.mjs")), PATH: `${fw(bin)}${delimiter}${baseEnv.PATH || process.env.PATH}` };
   const script = fw(join(projeto, "tools", "server", "backup.sh"));
   const rodarComEnv = (extra, ...args) => spawnSync("bash", [script, ...args], { env: { ...env, ...extra }, encoding: "utf8", timeout: 180000, windowsHide: true });
   const rodar = (...args) => rodarComEnv({}, ...args);
@@ -121,7 +126,7 @@ test("backup do A15: cifra, confere sha256, restaura em pasta temporária e regi
   const reg = readFileSync(m.registro, "utf8");
   assert.ok(reg.includes(enc), reg);
   assert.match(reg, /backup-ultimo\.json/);
-  // a chave nasceu no HOME temporário, nunca no do Ryan
+  // a chave nasceu no HOME temporário, nunca no do dono
   assert.ok(existsSync(join(m.home, ".servidor-a13", "backup.key")));
 });
 
@@ -256,4 +261,16 @@ test("T84: restauração incompleta não deixa o backup ruim na pasta (nem entra
   assert.equal(r.status, 1, `${r.stdout}\n${r.stderr}`);
   assert.match(r.stdout, /RESTAURACAO INCOMPLETA/);
   assert.deepEqual(encs(m.backups), bons, "o backup incompleto ficou na pasta com nome definitivo");
+});
+
+test("T116: cifra assimétrica age gera par de chaves e restaura arquivos com conteúdo idêntico", { skip: SEM_FERRAMENTAS }, () => {
+  const m = montar();
+  const r = m.rodar();
+  assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  const enc = m.arquivoEnc();
+  assert.ok(enc, "arquivo de backup não foi gerado");
+  const dest = join(m.raiz, "restaurado-age");
+  const rRest = m.rodar("--restaurar", fw(join(m.backups, enc)), fw(dest));
+  assert.equal(rRest.status, 0, `${rRest.stdout}\n${rRest.stderr}`);
+  assert.equal(readFileSync(join(dest, "servidor", "painel.token"), "utf8"), SEGREDO_FALSO);
 });

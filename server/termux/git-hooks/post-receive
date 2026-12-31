@@ -15,7 +15,8 @@ done
 [ -n "$novo" ] || { echo "[a13] branch recebido (nao e o celular): nada reiniciado"; exit 0; }
 
 curto() { git -C "$REPO" rev-parse --short "$1" 2>/dev/null || echo "$1"; }
-registra() { echo "$(date '+%F %T') $(curto "$velho") -> $(curto "$novo") $1" >> "$LOG"; }
+AVISO="" # T131: preenchido se o restart do alertas falhar; vai junto em toda linha do deploy.log
+registra() { echo "$(date '+%F %T') $(curto "$velho") -> $(curto "$novo") $1$AVISO" >> "$LOG"; }
 
 # T122: /health 200 nao basta: um processo velho que sobrou (sv restart falhou) tambem responde 200. O painel local diz no /health
 # o commit que SUBIU ("commit":"<12 hex>"); so vale se for o esperado ($1). Painel sem o campo (versao antiga) so e aceito
@@ -31,7 +32,7 @@ no_ar() {
 
 reinicia() { # $1 = commit que tem de estar no ar; $2 = aceita-sem-commit (so no rollback)
   sv restart server-box >/dev/null 2>&1 || echo "[a13] aviso: sv restart server-box falhou"
-  if [ -d "$SVDIR/alertas" ]; then sv restart alertas >/dev/null 2>&1 || echo "[a13] aviso: sv restart alertas falhou"; fi
+  if [ -d "$SVDIR/alertas" ]; then sv restart alertas >/dev/null 2>&1 || { echo "[a13] aviso: sv restart alertas falhou"; AVISO=" (aviso: alertas nao reiniciou)"; }; fi
   i=0; until no_ar "$1" "$2" || [ $i -ge 15 ]; do sleep 1; i=$((i+1)); done
   [ $i -lt 15 ]
 }
@@ -58,7 +59,7 @@ volta() { # $1 = motivo
 cd "$REPO" || exit 1
 git -C "$REPO" reset -q --hard "$novo" || volta "git reset falhou para $novo"
 if ! timeout 120 node --test test/*.test.mjs > "$HOME/servidor/logs/deploy-tests.log" 2>&1; then
-  [ "$velho" = "0000000000000000000000000000000000000000" ] && { echo "[a13] testes falharam no primeiro deploy"; exit 1; }
+  [ "$velho" = "0000000000000000000000000000000000000000" ] && { echo "[a13] testes falharam no primeiro deploy"; registra "FALHOU (testes falharam no primeiro deploy: veja deploy-tests.log)"; exit 1; }
   volta "testes falharam: veja ~/servidor/logs/deploy-tests.log"
 fi
 
