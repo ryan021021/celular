@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseTop, parseThermal, processName } from "./adb-coletor.mjs";
+import { parseTop, parseThermal, processName } from "../adb-coletor.mjs";
 
 // Trechos reais do Galaxy A13 (19/10/2026, 01:50), lidos pelo cabo USB.
 const TOP = `Tasks: 550 total,   1 running, 549 sleeping,   0 stopped,   0 zombie

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, dirname, delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { comShDoGit } from "../../../tools/qa/sh-do-git.mjs";
+import { comShDoGit } from "../../../tools/lib/sh-do-git.mjs";
 
 // Rodar com: node --test server/termux/test/boot.test.mjs  (nada no aparelho: tudo em pasta temporária, com runsv/sshd/crond falsos)
 const aqui = dirname(fileURLToPath(import.meta.url));

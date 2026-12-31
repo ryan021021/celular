@@ -20,7 +20,7 @@ import { varrerArquivos } from "./alegacoes.mjs";
 import { validarPerfis } from "./perfis.mjs";
 import { resumoNodeTest, resumoDeTravada, veredito } from "./veredito.mjs";
 import { validarAgentes } from "./agentes.mjs";
-import { comShDoGit } from "./sh-do-git.mjs";
+import { comShDoGit } from "../lib/sh-do-git.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PAINEL = join(ROOT, "server", "panel", "server-box");

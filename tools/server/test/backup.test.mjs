@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, dirname, delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { comShDoGit } from "../../../tools/qa/sh-do-git.mjs";
+import { comShDoGit } from "../../../tools/lib/sh-do-git.mjs";
 
 // T66 (P0 R1): backup.sh + restauração com um backup do A15, SEM tocar no aparelho.
 // O `ssh` é falso: em vez de entrar no celular, devolve o tar de uma pasta que imita o A15.

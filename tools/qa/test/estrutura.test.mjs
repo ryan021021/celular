@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { listarRastreados, lerLista, selecionar } from "../../publicar/exportar.mjs";
 
@@ -20,6 +20,43 @@ test("pastas de server/ e tools/ estão descritas na página de estrutura", () =
   const texto = readFileSync(join(RAIZ, "docs/engineering/REPOSITORY_STRUCTURE.md"), "utf8");
   const pastas = new Set(arquivos.filter(f => /^(server|tools)\/[^/]+\//.test(f)).map(f => f.split("/").slice(0, 2).join("/") + "/"));
   assert.deepEqual([...pastas].filter(p => !texto.includes(p)), []);
+});
+
+// Só no PC, e com alternativa se o arquivo faltar: o celular recebe server/ sem tools/.
+const SO_NO_PC = ["server/discovery/detect.mjs > tools/lib/achar-aparelho.mjs", "server/termux/tls-proxy.mjs > tools/lib/sh-do-git.mjs"];
+const LINHAS = 450;
+
+const codigo = arquivos.filter(f => f.endsWith(".mjs") && !f.includes("/test/"));
+const imports = codigo.flatMap(de => [...readFileSync(join(RAIZ, de), "utf8").matchAll(/(from\s+|import\s*\(\s*|import\s+)["'](\.[^"']+)["']/g)]
+  .map(([, forma, alvo]) => ({ de, para: posix.join(posix.dirname(de), alvo), dinamico: forma.includes("(") })));
+const pasta = f => f.split("/").slice(0, 2).join("/");
+
+test("server/ funciona sem tools/: só os dois casos conhecidos, e nunca na partida", () => {
+  const sobem = imports.filter(i => i.de.startsWith("server/") && i.para.startsWith("tools/"));
+  assert.deepEqual(sobem.filter(i => !i.dinamico), []);
+  assert.deepEqual(sobem.map(i => `${i.de} > ${i.para}`).sort(), SO_NO_PC);
+});
+
+test("uma pasta de tools/ não importa de outra: o que é comum mora em tools/lib/", () => {
+  const cruzam = imports.filter(i => i.de.startsWith("tools/") && i.para.startsWith("tools/") && pasta(i.para) !== "tools/lib" && pasta(i.de) !== pasta(i.para));
+  assert.deepEqual(cruzam, []);
+});
+
+test("nenhum arquivo importa em círculo", () => {
+  const falta = new Map(codigo.map(f => [f, imports.filter(i => i.de === f).map(i => i.para)]));
+  for (let andou = true; andou;) {
+    andou = false;
+    for (const [f, usa] of falta) if (!usa.some(u => falta.has(u))) { falta.delete(f); andou = true; }
+  }
+  assert.deepEqual([...falta.keys()], []);
+});
+
+test(`código com até ${LINHAS} linhas: passou disso, divida por assunto`, () => {
+  assert.deepEqual(codigo.filter(f => readFileSync(join(RAIZ, f), "utf8").split("\n").length > LINHAS), []);
+});
+
+test("teste mora em test/", () => {
+  assert.deepEqual(arquivos.filter(f => f.endsWith(".test.mjs") && !f.includes("/test/")), []);
 });
 
 test("documentos: nenhum link quebrado", () => {

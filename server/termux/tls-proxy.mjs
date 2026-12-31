@@ -13,7 +13,7 @@ const TLS_DIR = process.env.TLS_DIR || join(S, "tls");
 let ENV = process.env;
 if (process.platform === "win32") {
   try {
-    const mod = await import("../../tools/qa/sh-do-git.mjs");
+    const mod = await import("../../tools/lib/sh-do-git.mjs");
     ENV = mod.comShDoGit(process.env);
   } catch {}
 }

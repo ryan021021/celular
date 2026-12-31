@@ -37,8 +37,14 @@ flowchart LR
 ## Regras
 
 1. **Raiz fechada.** Atalho novo só se a pessoa for dar dois cliques nele.
-2. **Teste ao lado do código**, em `test/`, com nome `<arquivo>.test.mjs`. Aparelho, ssh e rede sempre falsos.
-3. **Nomes** em minúsculas; documento de assunto em maiúsculas.
-4. **Config da pessoa fora do git:** perfil em `profiles/<id>.json`, segredo no PC ou no celular.
-5. **Nada pessoal.** `tools/publicar/trava.mjs` barra serial, IP, usuário, chave e e-mail.
-6. **Arquivo novo** entra também em `tools/publicar/lista.json`, senão não sai na próxima exportação.
+2. **`server/` funciona sozinho.** O celular recebe essa pasta sem `tools/`. Ferramenta do PC pode usar `server/`; o contrário, só o que
+   é do PC e tem alternativa.
+3. **Uma pasta de `tools/` não importa de outra.** O que é comum fica em `tools/lib/`. Nada importa em círculo.
+4. **Arquivo com até 450 linhas.** Passou disso, divida por assunto.
+5. **Teste ao lado do código**, em `test/`, com nome `<arquivo>.test.mjs`. Aparelho, ssh e rede sempre falsos.
+6. **Nomes** em minúsculas; documento de assunto em maiúsculas.
+7. **Config da pessoa fora do git:** perfil em `profiles/<id>.json`, segredo no PC ou no celular.
+8. **Nada pessoal.** `tools/publicar/trava.mjs` barra serial, IP, usuário, chave e e-mail.
+9. **Arquivo novo** entra também em `tools/publicar/lista.json`, senão não sai na próxima exportação.
+
+Para acrescentar algo, veja [Como acrescentar](EXTENDING.md).

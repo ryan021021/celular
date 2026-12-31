@@ -6,7 +6,7 @@ import { join, dirname, delimiter, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { comShDoGit } from "../../../tools/qa/sh-do-git.mjs";
+import { comShDoGit } from "../../../tools/lib/sh-do-git.mjs";
 
 // T76: setup.sh idempotente. Nada no aparelho: HOME e PREFIX temporários, com pkg/sv-enable/sv/sshd/crontab falsos.
 // Rodar com: node --test server/termux/test/setup.test.mjs

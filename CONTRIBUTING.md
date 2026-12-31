@@ -31,3 +31,5 @@ Obrigado pelo interesse. Este projeto transforma celulares Android em servidores
 ## Aparelho novo
 
 Se você testou num aparelho que ainda não está na lista, abra uma issue com o resultado do preflight (`node tools/install/preflight.mjs --perfil <id>`), sem dados pessoais.
+
+Veja também [Como acrescentar](docs/engineering/EXTENDING.md).

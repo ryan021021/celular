@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from "node:os";
 import { join, delimiter } from "node:path";
 import { spawnSync } from "node:child_process";
-import { comShDoGit } from "../../../tools/qa/sh-do-git.mjs";
+import { comShDoGit } from "../../../tools/lib/sh-do-git.mjs";
 
 const fw = p => p.replace(/\\/g, "/");
 const WATCHDOG = fw(join(process.cwd(), "server", "termux", "watchdog.sh"));

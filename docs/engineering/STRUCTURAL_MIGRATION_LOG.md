@@ -9,6 +9,8 @@
 | Ferramentas de resgate, ajuste fino e depuração | saíram | feitas para um aparelho só |
 | `tools/qa/` | ficou só a regressão e o que ela usa | o resto era do processo interno |
 | Guia de instalação, perfis de exemplo e assistente | entraram | qualquer aparelho |
+| `tools/qa/sh-do-git.mjs` | foi para `tools/lib/` | três pastas usam |
+| `tools/server/adb-coletor.test.mjs` | foi para `tools/server/test/` | teste mora em `test/` |
 | `docs/README.md`, estrutura, modelos de issue e de PR | novos | achar e contribuir |
 
 O histórico do git não foi reescrito: os commits antigos continuam lá.
